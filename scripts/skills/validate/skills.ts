@@ -1,6 +1,6 @@
 import { existsSync } from "fs";
 import { readdir, readFile, stat } from "fs/promises";
-import { join } from "path";
+import { join, resolve } from "path";
 import matter from "gray-matter";
 import { z } from "zod";
 import { encode } from "gpt-tokenizer";
@@ -27,6 +27,12 @@ export const codexSkillMetadataSchema = z
       .passthrough(),
   })
   .passthrough();
+
+export const resolvePluginSkillsDir = (
+  claudePluginDir: string,
+  source: string = "./",
+  skills: string = "skills",
+): string => resolve(claudePluginDir, "..", source, skills);
 
 export const getSkillsDirectories = async (
   claudePluginDir: string = ".claude-plugin",
@@ -58,7 +64,12 @@ export const getSkillsDirectories = async (
   const parsedResult = z
     .object({
       plugins: z.array(
-        z.object({ source: z.string().optional() }).passthrough(),
+        z
+          .object({
+            source: z.string().optional(),
+            skills: z.string().optional(),
+          })
+          .passthrough(),
       ),
     })
     .passthrough()
@@ -69,10 +80,13 @@ export const getSkillsDirectories = async (
     return [];
   }
 
-  return parsedResult.data.plugins.map((p: any) => {
-    const src = p.source || "./";
-    return join(claudePluginDir, "..", src, "skills");
-  });
+  return parsedResult.data.plugins.map((p) =>
+    resolvePluginSkillsDir(
+      claudePluginDir,
+      p.source || "./",
+      p.skills || "skills",
+    ),
+  );
 };
 
 export const getMarkdownFiles = async (dirPath: string): Promise<string[]> => {

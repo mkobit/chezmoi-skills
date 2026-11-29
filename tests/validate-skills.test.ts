@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { validateSkillDir } from "../scripts/skills/validate/skills";
+import {
+  validateSkillDir,
+  validateSkills,
+} from "../scripts/skills/validate/skills";
 
 const temporaryDirectories: string[] = [];
 
@@ -64,5 +67,89 @@ describe("validateSkillDir", () => {
     );
 
     expect(result?.valid).toBe(false);
+  });
+});
+
+const createMarketplaceSkillFixture = (
+  skillsPath: string,
+  skills: string[],
+) => {
+  const root = mkdtempSync(join(tmpdir(), "chezmoi-skills-validate-"));
+  temporaryDirectories.push(root);
+  const pluginDir = join(root, ".claude-plugin");
+  const skillsDir = join(root, skillsPath);
+  mkdirSync(pluginDir, { recursive: true });
+  mkdirSync(skillsDir, { recursive: true });
+
+  writeFileSync(
+    join(pluginDir, "marketplace.json"),
+    JSON.stringify({
+      name: "test-marketplace",
+      owner: { name: "Test owner" },
+      plugins: [
+        {
+          name: "test-plugin",
+          source: "./",
+          version: "1.0.0",
+          skills: skillsPath,
+        },
+      ],
+    }),
+  );
+
+  for (const name of skills) {
+    const skillDir = join(skillsDir, name);
+    mkdirSync(join(skillDir, "agents"), { recursive: true });
+    writeFileSync(
+      join(skillDir, "SKILL.md"),
+      `---\nname: ${name}\ndescription: Test skill.\n---\n\nTest instructions.\n`,
+    );
+    writeFileSync(
+      join(skillDir, "agents", "openai.yaml"),
+      `interface:\n  display_name: "${name}"\n`,
+    );
+  }
+
+  return { pluginDir, skillsDir };
+};
+
+describe("validateSkills", () => {
+  it("validates skills in a custom declared directory", async () => {
+    const { pluginDir } = createMarketplaceSkillFixture("./custom-skills", [
+      "example-skill",
+    ]);
+
+    const results = await validateSkills(pluginDir);
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every((result) => result.valid)).toBe(true);
+    expect(results).toContainEqual({
+      valid: true,
+      name: "example-skill/SKILL.md frontmatter",
+    });
+  });
+
+  it("rejects an empty declared skills directory", async () => {
+    const { pluginDir, skillsDir } = createMarketplaceSkillFixture(
+      "./empty-skills",
+      [],
+    );
+
+    const results = await validateSkills(pluginDir);
+
+    expect(results).toEqual([
+      {
+        valid: false,
+        name: skillsDir,
+        details: "No skills found in directory",
+      },
+    ]);
+  });
+
+  it("validates the current package skills", async () => {
+    const results = await validateSkills(".claude-plugin");
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every((result) => result.valid)).toBe(true);
   });
 });

@@ -14,13 +14,14 @@ const temporaryDirectories: string[] = [];
 const createFixture = (
   skills: Array<{ directory: string; name?: string }>,
   skillsPath: string = "./skills",
+  actualSkillsDirectory: string = "skills",
 ) => {
   const root = mkdtempSync(join(tmpdir(), "chezmoi-skills-manifest-"));
   temporaryDirectories.push(root);
   const pluginDirectory = join(root, ".claude-plugin");
-  const skillsDirectory = join(root, "skills");
+  const skillsDirectory = join(root, actualSkillsDirectory);
   mkdirSync(pluginDirectory);
-  mkdirSync(skillsDirectory);
+  mkdirSync(skillsDirectory, { recursive: true });
 
   writeFileSync(
     join(pluginDirectory, "marketplace.json"),
@@ -172,6 +173,48 @@ describe("validateMarketplaceSkillParity", () => {
       details:
         "SKILL.md frontmatter name does not match directory: first is named other",
     });
+  });
+
+  it("accepts a custom declared skills directory", async () => {
+    const pluginDirectory = createFixture(
+      [{ directory: "custom-skill", name: "custom-skill" }],
+      "./custom-skills",
+      "custom-skills",
+    );
+
+    const results = await validateMarketplaceSkillParity(pluginDirectory);
+
+    expect(results).toContainEqual({
+      valid: true,
+      name: "marketplace skill declaration parity (test-plugin: 1 directories)",
+    });
+    expect(results).toContainEqual({
+      valid: true,
+      name: "marketplace skill frontmatter name uniqueness (1 unique names)",
+    });
+  });
+
+  it("rejects a plugin with zero skills in the declared directory", async () => {
+    const pluginDirectory = createFixture([]);
+
+    const results = await validateMarketplaceSkillParity(pluginDirectory);
+    const parity = results.find(
+      (result) =>
+        result.name === "marketplace skill declaration parity (test-plugin)",
+    );
+
+    expect(parity).toEqual({
+      valid: false,
+      name: "marketplace skill declaration parity (test-plugin)",
+      details: expect.stringContaining("No skills found in directory:"),
+    });
+  });
+
+  it("validates the current package marketplace skill parity", async () => {
+    const results = await validateMarketplaceSkillParity(".claude-plugin");
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every((result) => result.valid)).toBe(true);
   });
 });
 

@@ -1,8 +1,9 @@
 import { existsSync } from "fs";
 import { readdir, readFile, stat } from "fs/promises";
-import { join, resolve } from "path";
+import { join } from "path";
 import matter from "gray-matter";
 import { z } from "zod";
+import { resolvePluginSkillsDir } from "./skills";
 import type { ValidationResult } from "./types";
 
 export const pluginJsonSchema = z
@@ -235,9 +236,8 @@ export const validateMarketplaceSkillParity = async (
     for (const plugin of parsedMarketplace.data.plugins) {
       const failures: string[] = [];
       const pluginFrontmatterNames = new Set<string>();
-      const skillsDir = resolve(
+      const skillsDir = resolvePluginSkillsDir(
         claudePluginDir,
-        "..",
         plugin.source,
         plugin.skills,
       );
@@ -254,6 +254,9 @@ export const validateMarketplaceSkillParity = async (
         const filesystemSkillDirectories = filesystemDirectories.filter(
           (directory): directory is string => directory !== null,
         );
+        if (filesystemSkillDirectories.length === 0) {
+          failures.push(`No skills found in directory: ${skillsDir}`);
+        }
         for (const directory of filesystemSkillDirectories) {
           const skillPath = join(skillsDir, directory, "SKILL.md");
           if (!existsSync(skillPath)) {
