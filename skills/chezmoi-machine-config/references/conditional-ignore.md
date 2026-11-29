@@ -55,9 +55,12 @@ dir/f*
 ## Inspecting
 
 ```sh
-chezmoi ignored    # list targets ignored on this machine
-chezmoi cat ~/.chezmoiignore    # render the active ignore patterns
+chezmoi ignored                                                        # list targets ignored on this machine
+chezmoi execute-template -f "$(chezmoi source-path)/.chezmoiignore"    # render the ignore template
 ```
+
+`.chezmoiignore` is a special source file, not a managed target, so `chezmoi cat` reports it as not managed.
+If your source file uses the `.tmpl` extension, pass `.chezmoiignore.tmpl` instead.
 
 ## Interactions
 
