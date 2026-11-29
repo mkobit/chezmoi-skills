@@ -7,8 +7,8 @@ If the command line flag `--promptDefaults` is set, all prompts return their def
 Pass deterministic values while testing prompt templates:
 
 ```sh
-chezmoi execute-template --init --promptBool=useGpg=true "{{ .useGpg }}"
-chezmoi execute-template --init --promptString=username=alice "{{ .username }}"
+chezmoi execute-template --init --promptBool=useGpg=true '{{ promptBool "useGpg" }}'
+chezmoi execute-template --init --promptString=username=alice '{{ promptString "username" }}'
 ```
 
 ## Prompt functions
