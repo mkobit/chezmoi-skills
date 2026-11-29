@@ -39,9 +39,46 @@ bun run eval:live --smoke --baseline eval_results/runs/<timestamp>/summary.json
 
 # Record an aggregate run entry to tests/evals/history.jsonl
 bun run eval:live --smoke --record-history
+
+# Run post-hoc LLM-as-a-judge grading after completion
+bun run eval:live --smoke --judge
+
+# Include multi-turn simulation cases in a run
+bun run eval:live --include-multi-turn
 ```
 
 Each run writes `summary.json` (`schema_version: "1"`) and per-case logs under `eval_results/runs/<timestamp>/`.
+
+## Post-hoc judge and multi-turn simulation
+
+Use `eval:live:judge` (`scripts/evals/cli.ts judge`) to run post-hoc LLM-as-a-judge rubric grading on a saved run or calibrate against golden fixtures:
+
+```sh
+# Grade a saved run directory
+bun run eval:live:judge --run eval_results/runs/<timestamp>
+
+# Grade only cases that passed deterministic T2 checks, with 3-run majority voting
+bun run eval:live:judge --run eval_results/runs/<timestamp> --only-passed --judge-runs 3
+
+# Calibrate the judge against golden fixture verdicts
+bun run eval:live:judge --calibrate
+```
+
+Supported `eval:live:judge` flags include `--run <dir>`, `--judge-harness <name>`, `--judge-model <model>`, `--rubric <file>`, `--skill <skill>`, `--case <id>`, `--only-passed`, `--judge-runs <n>` (`1` or `3`), `--max-cases <n>`, `--timeout <ms>`, `--calibrate`, `--calibration-file <path>`, `--dry-run`, and `--keep-workdir`.
+
+Use `eval:live:simulate` (`scripts/evals/cli.ts simulate`) to run multi-turn simulated user evaluations:
+
+```sh
+# Preview matched multi-turn simulation cases
+bun run eval:live:simulate --dry-run
+
+# Run multi-turn simulations and follow with post-hoc judge grading
+bun run eval:live:simulate --harness codex --sim-harness codex --judge
+```
+
+Supported `eval:live:simulate` flags include `--harness <name>`, `--sim-harness <name>`, `--sim-model <model>`, `--skill <skill>`, `--case <id>`, `--max-turns <n>` (clamped to `2..8`), `--timeout <ms>`, `--case-timeout <ms>`, `--judge`, `--judge-harness <name>`, `--judge-model <model>`, `--judge-runs <n>`, `--judge-timeout <ms>`, `--dry-run`, and `--keep-workdir`.
+
+Pass `--judge` (with optional `--judge-harness`, `--judge-model`, `--judge-runs`, and `--judge-timeout`) or `--include-multi-turn` directly to `eval:live` to combine these steps in a single run.
 
 ## Longitudinal eval history
 
