@@ -1,5 +1,5 @@
 import { Command, CommanderError } from "commander";
-import { existsSync } from "fs";
+import { existsSync, writeFileSync } from "fs";
 import { join } from "path";
 import { filterCases, loadCorpus, type TestCase } from "./corpus.ts";
 import {
@@ -401,6 +401,11 @@ export const runCli = async (argv: string[]): Promise<number> => {
                 summary.abort_reason ?? simResult.summary.abort_reason,
               cases: [...summary.cases, ...simResult.summary.cases],
             };
+            writeFileSync(
+              join(runOutDir, "summary.json"),
+              JSON.stringify(summary, null, 2),
+              "utf-8",
+            );
           }
         }
       }

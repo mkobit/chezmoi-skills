@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
@@ -775,34 +775,62 @@ describe("CLI simulate and run --include-multi-turn", () => {
     ]);
     expect(simDryExit).toBe(0);
 
-    const runDefaultExit = await runCli([
-      "node",
-      "cli.ts",
-      "run",
-      "--dry-run",
-      "--case",
-      "TC-MULTI-001",
-      "--evals-dir",
-      evalsDir,
-      "--skills-dir",
-      skillsDir,
-    ]);
+    const defaultLines: string[] = [];
+    const defaultSpy = spyOn(console, "log").mockImplementation(
+      (...args: unknown[]) => {
+        defaultLines.push(args.map(String).join(" "));
+      },
+    );
+    let runDefaultExit: number;
+    try {
+      runDefaultExit = await runCli([
+        "node",
+        "cli.ts",
+        "run",
+        "--dry-run",
+        "--case",
+        "TC-MULTI-001",
+        "--evals-dir",
+        evalsDir,
+        "--skills-dir",
+        skillsDir,
+      ]);
+    } finally {
+      defaultSpy.mockRestore();
+    }
     expect(runDefaultExit).toBe(0);
+    const defaultOutput = defaultLines.join("\n");
+    expect(defaultOutput).toContain("Matched 0 case(s):");
+    expect(defaultOutput).not.toContain("TC-MULTI-001");
 
-    const runMultiExit = await runCli([
-      "node",
-      "cli.ts",
-      "run",
-      "--dry-run",
-      "--include-multi-turn",
-      "--case",
-      "TC-MULTI-001",
-      "--evals-dir",
-      evalsDir,
-      "--skills-dir",
-      skillsDir,
-    ]);
+    const multiLines: string[] = [];
+    const multiSpy = spyOn(console, "log").mockImplementation(
+      (...args: unknown[]) => {
+        multiLines.push(args.map(String).join(" "));
+      },
+    );
+    let runMultiExit: number;
+    try {
+      runMultiExit = await runCli([
+        "node",
+        "cli.ts",
+        "run",
+        "--dry-run",
+        "--include-multi-turn",
+        "--case",
+        "TC-MULTI-001",
+        "--evals-dir",
+        evalsDir,
+        "--skills-dir",
+        skillsDir,
+      ]);
+    } finally {
+      multiSpy.mockRestore();
+    }
     expect(runMultiExit).toBe(0);
+    const multiOutput = multiLines.join("\n");
+    expect(multiOutput).toContain("Matched 1 case(s):");
+    expect(multiOutput).toContain("TC-MULTI-001");
 
     const badHarnessExit = await runCli([
       "node",
@@ -814,5 +842,98 @@ describe("CLI simulate and run --include-multi-turn", () => {
       evalsDir,
     ]);
     expect(badHarnessExit).toBe(2);
+  });
+
+  it("writes merged summary.json when running both single-turn and simulation cases with --include-multi-turn", async () => {
+    const root = makeTempDir("sim-cli-merged");
+    const mockBin = join(root, "bin");
+    mkdirSync(mockBin, { recursive: true });
+
+    writeExecutable(
+      join(mockBin, "codex"),
+      `#!${process.execPath}
+import { writeFileSync } from "fs";
+const args = process.argv.slice(2);
+if (args[0] === "--version") { console.log("codex-cli 0.99.0"); process.exit(0); }
+if (args[0] === "exec" && args[1] === "--help") {
+  console.log("--ignore-user-config --ignore-rules --output-schema -o");
+  process.exit(0);
+}
+const outIdx = args.indexOf("-o");
+if (outIdx !== -1) {
+  writeFileSync(args[outIdx + 1], JSON.stringify({
+    status: "goal_reached",
+    message: "",
+    reason: "Done.",
+  }));
+  console.log(JSON.stringify({ type: "thread.started", thread_id: "sim_t1", model: "gpt-sim" }));
+  console.log(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 10, output_tokens: 5 } }));
+  process.exit(0);
+}
+console.log(JSON.stringify({ type: "thread.started", thread_id: "thr_merged", model: "gpt-eval" }));
+console.log(JSON.stringify({ type: "item.completed", item: { type: "command_execution", command: "cat .agents/skills/chezmoi-cli-commands/SKILL.md" } }));
+console.log(JSON.stringify({ type: "item.completed", item: { type: "agent_message", text: "Use chezmoi status, chezmoi diff, and chezmoi apply." } }));
+console.log(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 20, output_tokens: 10 } }));
+`,
+    );
+
+    const singleCase = TestCaseSchema.parse({
+      id: "TC-SINGLE-001",
+      name: "Single turn case",
+      eval_type: "answer_quality",
+      target_skill: "chezmoi-cli-commands",
+      input: { user_prompt: "How do I check status?" },
+      expected: { answer_quality: { required_concepts: ["chezmoi status"] } },
+    });
+    const simCase = makeSimCase({ id: "TC-MULTI-001" });
+    const { evalsDir, skillsDir, outDir } = createMockSkillsAndEvals(root, [
+      singleCase,
+      simCase,
+    ]);
+    const { restore } = setupIsolatedMockEnv(root, mockBin);
+
+    const logLines: string[] = [];
+    const logSpy = spyOn(console, "log").mockImplementation(
+      (...args: unknown[]) => {
+        logLines.push(args.map(String).join(" "));
+      },
+    );
+    let exitCode: number;
+    try {
+      exitCode = await runCli([
+        "node",
+        "cli.ts",
+        "run",
+        "--harness",
+        "codex",
+        "--include-multi-turn",
+        "--evals-dir",
+        evalsDir,
+        "--skills-dir",
+        skillsDir,
+        "--out-dir",
+        outDir,
+      ]);
+    } finally {
+      logSpy.mockRestore();
+      restore();
+    }
+
+    expect(exitCode).toBe(0);
+    const artifactsLine = logLines.find((line) =>
+      line.startsWith("Artifacts written to "),
+    );
+    expect(artifactsLine).toBeDefined();
+    const runOutDir = artifactsLine!
+      .replace("Artifacts written to ", "")
+      .trim();
+    const savedSummary = JSON.parse(
+      readFileSync(join(runOutDir, "summary.json"), "utf-8"),
+    ) as { total_cases: number; cases: Array<{ id: string }> };
+    expect(savedSummary.total_cases).toBe(2);
+    expect(savedSummary.cases.map((c) => c.id)).toEqual([
+      "TC-SINGLE-001",
+      "TC-MULTI-001",
+    ]);
   });
 });
