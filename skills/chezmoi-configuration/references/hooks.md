@@ -28,9 +28,9 @@ Scripts are executed with the configured interpreter for the script's extension.
 | Variable | Type | Default | Description |
 | --- | --- | --- | --- |
 | `hooks.`*event*`.post.args` | `[]string` | `none` | Extra arguments to the command to run after the event. |
-| `hooks.`*event*`.post.command` | `[]string` | `none` | Command to run after the event. |
+| `hooks.`*event*`.post.command` | `string` | `none` | Command to run after the event. |
 | `hooks.`*event*`.pre.args` | `[]string` | `none` | Extra arguments to the command to run before the event. |
-| `hooks.`*event*`.pre.command` | `[]string` | `none` | Command to run before the event. |
+| `hooks.`*event*`.pre.command` | `string` | `none` | Command to run before the event. |
 
 ## Environment variables during hooks
 

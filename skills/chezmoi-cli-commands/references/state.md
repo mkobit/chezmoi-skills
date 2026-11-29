@@ -4,7 +4,7 @@
 
 chezmoi records run-once script state and last-apply checksums in the state database.
 This database is local to each machine and is not committed to the source repo.
-Its location is `~/.local/share/chezmoi/chezmoistate.boltdb`.
+Its location is `~/.config/chezmoi/chezmoistate.boltdb`.
 
 ## Subcommands
 

@@ -19,11 +19,11 @@ A list of all top-level configuration options available in `chezmoi.toml` / `che
 | `mode` | `string` | `"file"` | Mode in target dir, either `file` or `symlink`. |
 | `pager` | `string` | `$PAGER` | Default pager CLI command. |
 | `pagerArgs` | `[]string` | `none` | Extra args to the pager command. |
-| `persistentState` | `string` | `$XDG_CONFIG_HOME/chezmoi/chezmoi.boltdb` | Location of the persistent state file. |
+| `persistentState` | `string` | `$XDG_CONFIG_HOME/chezmoi/chezmoistate.boltdb` | Location of the persistent state file. |
 | `progress` | `bool` | `false` | Display progress bars. |
 | `scriptEnv` | `object` | `none` | Extra environment variables for scripts, hooks, and commands. |
 | `scriptTempDir` | `string` | `none` | Temporary directory for scripts. |
-| `sourceDir` | `string` | `$XDG_SHARE_HOME/chezmoi` | Source directory. |
+| `sourceDir` | `string` | `$XDG_DATA_HOME/chezmoi` | Source directory. |
 | `tempDir` | `string` | from system | Temporary directory. |
 | `textconv` | `[]object` | `none` | Text conversion rules for diffing binary or encrypted files. |
 | `umask` | `int` | from system | Umask. |
