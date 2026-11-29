@@ -368,9 +368,20 @@ const withFileLock = <T>(targetPath: string, fn: () => T): T => {
     try {
       const fd = openSync(lockPath, "wx");
       try {
-        writeSync(fd, `${process.pid}\n`);
-      } finally {
-        closeSync(fd);
+        try {
+          writeSync(fd, `${process.pid}\n`);
+        } finally {
+          closeSync(fd);
+        }
+      } catch (writeErr) {
+        try {
+          unlinkSync(lockPath);
+        } catch (unlinkErr) {
+          if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
+            throw unlinkErr;
+          }
+        }
+        throw writeErr;
       }
       break;
     } catch (err) {
@@ -385,9 +396,12 @@ const withFileLock = <T>(targetPath: string, fn: () => T): T => {
           unlinkSync(lockPath);
           continue;
         }
-      } catch {
-        // Lock was released concurrently; retry immediately.
-        continue;
+      } catch (statErr) {
+        if ((statErr as NodeJS.ErrnoException).code === "ENOENT") {
+          // Lock was released concurrently; retry immediately.
+          continue;
+        }
+        throw statErr;
       }
 
       if (Date.now() >= deadline) {
