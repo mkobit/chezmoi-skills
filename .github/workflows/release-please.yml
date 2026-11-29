@@ -56,14 +56,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          manifest_changed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" \
+            --jq '[.files[]?.filename] | index(".release-please-manifest.json") != null')
+          if [[ "$manifest_changed" != "true" ]]; then
+            exit 0
+          fi
           version=$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=$GITHUB_SHA" \
             --jq .content | base64 -d | jq -er '.["."]')
-          if [[ "$version" =~ ^[1-9][0-9]{3}\.[1-9][0-9]?\.[1-9][0-9]?(-rc\.[1-9][0-9]*)?$ ]]; then
-            printf 'calver=true\n' >> "$GITHUB_OUTPUT"
+          if [[ "$version" =~ ^[1-9][0-9]{3}\.[1-9][0-9]?\.[1-9][0-9]?(-rc\.[1-9][0-9]*)?$ ]] \
+            && ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
+            printf 'publish=true\n' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Publish the merged release
-        if: steps.release-version.outputs.calver == 'true'
+        if: steps.release-version.outputs.publish == 'true'
         uses: googleapis/release-please-action@v5.0.0
         with:
           # PAT so CI and PR-title checks run on the release PR
