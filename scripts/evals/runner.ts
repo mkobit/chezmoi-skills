@@ -95,8 +95,6 @@ export interface ParsedHarnessTrace {
   modelId?: string | null;
 }
 
-export type ParsedCodexTrace = ParsedHarnessTrace;
-
 export const AUTH_OR_RATE_LIMIT_RE =
   /401|unauthorized|invalid.*auth|authentication.*(?:fail|required|timed out)|rate.?limit|429|quota/i;
 const SKILL_DISCOVERY_RE = /\.agents\/skills\/([^/\s"'`]+)\/SKILL\.md/g;
@@ -540,7 +538,7 @@ export const parseShimLog = (
 export const parseCodexTrace = (
   rawJsonl: string,
   shimLogJsonl: string,
-  opts: { metaDir: string; repoEvalsDir: string; durationMs: number },
+  opts: { metaDir: string; repoEvalsDir: string },
 ): ParsedHarnessTrace => {
   const discoveredSkills: string[] = [];
   const referencesRead: string[] = [];
@@ -670,7 +668,7 @@ const AGY_PATH_PARAM_KEYS = [
 export const parseAgyTrace = (
   rawJsonl: string,
   shimLogJsonl: string,
-  opts: { metaDir: string; repoEvalsDir: string; durationMs: number },
+  opts: { metaDir: string; repoEvalsDir: string },
 ): ParsedHarnessTrace => {
   const discoveredSkills: string[] = [];
   const referencesRead: string[] = [];
@@ -892,9 +890,17 @@ export const spawnWithTimeout = async (
   });
 
   let timedOut = false;
+  let killTimer: ReturnType<typeof setTimeout> | undefined;
   const timer = setTimeout(() => {
     timedOut = true;
-    proc.kill();
+    proc.kill("SIGTERM");
+    killTimer = setTimeout(() => {
+      try {
+        proc.kill("SIGKILL");
+      } catch {
+        // Process may have already exited.
+      }
+    }, 5000);
   }, timeoutMs);
 
   const [rawJsonl, stderr, exitCode] = await Promise.all([
@@ -903,6 +909,9 @@ export const spawnWithTimeout = async (
     proc.exited,
   ]);
   clearTimeout(timer);
+  if (killTimer !== undefined) {
+    clearTimeout(killTimer);
+  }
 
   return {
     rawJsonl,
@@ -1060,12 +1069,10 @@ export const invokeStructuredHarness = async <T extends z.ZodType>(
       ? parseCodexTrace(execResult.rawJsonl, "", {
           metaDir,
           repoEvalsDir: metaDir,
-          durationMs: execResult.durationMs,
         })
       : parseAgyTrace(execResult.rawJsonl, "", {
           metaDir,
           repoEvalsDir: metaDir,
-          durationMs: execResult.durationMs,
         });
 
   const stderrAuthError = AUTH_OR_RATE_LIMIT_RE.test(execResult.stderr)
@@ -1387,15 +1394,6 @@ export const runEvalSuite = async (
   mkdirSync(runRoot, { recursive: true, mode: 0o700 });
   chmodSync(runRoot, 0o700);
 
-  let codexHomeDir = "";
-  let agyHomeDir = "";
-  const authHomeDir = prepareIsolatedHarnessAuth(runRoot, options.harness);
-  if (options.harness === "codex") {
-    codexHomeDir = authHomeDir;
-  } else {
-    agyHomeDir = authHomeDir;
-  }
-
   const cleanup = (): void => {
     if (!options.keepWorkdir) {
       rmSync(runRoot, { recursive: true, force: true });
@@ -1420,7 +1418,6 @@ export const runEvalSuite = async (
   const timestamp = new Date().toISOString();
   const runDirName = timestamp.replace(/[:.]/g, "-");
   const runOutDir = join(options.outDir, "runs", runDirName);
-  mkdirSync(runOutDir, { recursive: true });
 
   const results: CaseResult[] = [];
   let abortedEarly = false;
@@ -1428,6 +1425,16 @@ export const runEvalSuite = async (
   let detectedModelId: string | null = null;
 
   try {
+    let codexHomeDir = "";
+    let agyHomeDir = "";
+    const authHomeDir = prepareIsolatedHarnessAuth(runRoot, options.harness);
+    if (options.harness === "codex") {
+      codexHomeDir = authHomeDir;
+    } else {
+      agyHomeDir = authHomeDir;
+    }
+    mkdirSync(runOutDir, { recursive: true });
+
     for (const testCase of cases) {
       const workspace = prepareCaseWorkspace(
         runRoot,
@@ -1476,7 +1483,6 @@ export const runEvalSuite = async (
       const traceOpts = {
         metaDir: workspace.metaDir,
         repoEvalsDir: options.evalsDir,
-        durationMs: execResult.durationMs,
       };
       const parsed =
         options.harness === "codex"

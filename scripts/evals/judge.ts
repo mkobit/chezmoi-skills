@@ -788,8 +788,6 @@ export const runJudgeSuite = async (
   mkdirSync(workRoot, { recursive: true, mode: 0o700 });
   chmodSync(workRoot, 0o700);
 
-  const authHomeDir = prepareAuthFn(workRoot, options.judgeHarness);
-
   const cleanup = (): void => {
     if (!options.keepWorkdir) {
       rmSync(workRoot, { recursive: true, force: true });
@@ -806,6 +804,8 @@ export const runJudgeSuite = async (
   let detectedModelId: string | null = options.judgeModel ?? null;
 
   try {
+    const authHomeDir = prepareAuthFn(workRoot, options.judgeHarness);
+
     for (const target of selected) {
       const graded = await gradeSingleCase({
         caseId: target.caseResult.id,
@@ -960,7 +960,6 @@ export const runJudgeCalibration = async (options: {
   const workRoot = `/tmp/chezmoi-judge-cal-${workId}`;
   mkdirSync(workRoot, { recursive: true, mode: 0o700 });
   chmodSync(workRoot, 0o700);
-  const authHomeDir = prepareAuthFn(workRoot, options.judgeHarness);
 
   const cleanup = (): void => {
     if (!options.keepWorkdir) {
@@ -978,6 +977,7 @@ export const runJudgeCalibration = async (options: {
   const mismatches: CalibrationMismatch[] = [];
 
   try {
+    const authHomeDir = prepareAuthFn(workRoot, options.judgeHarness);
     for (const calCase of calibrationCases) {
       const graded = await gradeSingleCase({
         caseId: calCase.id,
