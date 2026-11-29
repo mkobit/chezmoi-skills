@@ -374,10 +374,24 @@ describe("documented chezmoi CLI examples", () => {
       "state-management.md: chezmoi state set entryState",
     );
 
+    const beforeDeleteEntry = runChezmoi(
+      sandbox,
+      ["state", "get-bucket", "--bucket=entryState"],
+      "state-management.md: chezmoi state get-bucket entryState before delete",
+    );
+    expect(beforeDeleteEntry.stdout).toContain("exampleEntry");
+
     runChezmoi(
       sandbox,
       ["state", "delete-bucket", "--bucket=entryState"],
       "state-management.md: chezmoi state delete-bucket --bucket=entryState",
     );
+
+    const afterDeleteEntry = runChezmoi(
+      sandbox,
+      ["state", "get-bucket", "--bucket=entryState"],
+      "state-management.md: chezmoi state get-bucket entryState after delete",
+    );
+    expect(afterDeleteEntry.stdout).not.toContain("exampleEntry");
   });
 });

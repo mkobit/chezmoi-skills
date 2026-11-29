@@ -4,7 +4,6 @@ import { listedFiles } from "./hash.ts";
 
 export {
   corpusHash,
-  fileSha256,
   listedFiles,
   listedFilesRecursive,
   sha256,

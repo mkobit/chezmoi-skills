@@ -247,6 +247,24 @@ const sanitizeUnknownStrings = (value: unknown): unknown => {
   return value;
 };
 
+const collectStringValues = (value: unknown, out: string[] = []): string[] => {
+  if (typeof value === "string") {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    for (const item of value) {
+      collectStringValues(item, out);
+    }
+  } else if (value !== null && typeof value === "object") {
+    for (const entry of Object.values(value)) {
+      collectStringValues(entry, out);
+    }
+  }
+  return out;
+};
+
+const lintTestCaseSecurity = (testCase: TestCase): string[] =>
+  lintSecurityContent(collectStringValues(testCase).join("\n"), testCase.id);
+
 /**
  * Sanitizes free-text fields in a `TestCase` using `sanitizeTranscriptText`.
  */
@@ -336,10 +354,7 @@ export const validateSyntheticCandidate = (params: {
   }
 
   // 2. Sanitization and security-lint gate
-  const rawFindings = lintSecurityContent(
-    JSON.stringify(parsedCase, null, 2),
-    parsedCase.id,
-  );
+  const rawFindings = lintTestCaseSecurity(parsedCase);
   if (rawFindings.length > 0) {
     return {
       accepted: false,
@@ -372,10 +387,7 @@ export const validateSyntheticCandidate = (params: {
   }
 
   const sanitizedCase = revalidated.data;
-  const sanitizedFindings = lintSecurityContent(
-    JSON.stringify(sanitizedCase, null, 2),
-    sanitizedCase.id,
-  );
+  const sanitizedFindings = lintTestCaseSecurity(sanitizedCase);
   if (sanitizedFindings.length > 0) {
     return {
       accepted: false,
@@ -697,8 +709,6 @@ export const runGenerateSuite = async (
   mkdirSync(workRoot, { recursive: true, mode: 0o700 });
   chmodSync(workRoot, 0o700);
 
-  const authHomeDir = prepareAuthFn(workRoot, options.harness);
-
   const cleanup = (): void => {
     if (!options.keepWorkdir) {
       rmSync(workRoot, { recursive: true, force: true });
@@ -723,6 +733,8 @@ export const runGenerateSuite = async (
   let abortReason: string | null = null;
 
   try {
+    const authHomeDir = prepareAuthFn(workRoot, options.harness);
+
     for (const plan of dryRunSkills) {
       const skillSource = skillSources[plan.skill]!;
       const skillCases = existingCases.filter(

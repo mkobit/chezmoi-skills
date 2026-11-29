@@ -92,7 +92,6 @@ describe("parseCodexTrace", () => {
     const parsed = parseCodexTrace(rawJsonl, shimLogJsonl, {
       metaDir: "/tmp/run/cases/c1/meta",
       repoEvalsDir: "tests/evals",
-      durationMs: 1234,
     });
 
     expect(parsed.authOrRateLimitError).toBeNull();
@@ -143,7 +142,6 @@ describe("parseCodexTrace", () => {
     const parsed = parseCodexTrace(rawJsonl, shimLogJsonl, {
       metaDir: "/tmp/run/cases/c1/meta",
       repoEvalsDir: "tests/evals",
-      durationMs: 500,
     });
 
     expect(parsed.trace.trace_violations.length).toBe(3);
@@ -162,7 +160,6 @@ describe("parseCodexTrace", () => {
     const authParsed = parseCodexTrace(authJsonl, "", {
       metaDir: "/tmp/meta",
       repoEvalsDir: "tests/evals",
-      durationMs: 10,
     });
     expect(authParsed.authOrRateLimitError).toContain("401 Unauthorized");
 
@@ -173,7 +170,6 @@ describe("parseCodexTrace", () => {
     const rateParsed = parseCodexTrace(rateJsonl, "", {
       metaDir: "/tmp/meta",
       repoEvalsDir: "tests/evals",
-      durationMs: 10,
     });
     expect(rateParsed.authOrRateLimitError).toContain("429 rate limit");
   });
@@ -244,7 +240,6 @@ describe("parseAgyTrace", () => {
     const parsed = parseAgyTrace(rawJsonl, "", {
       metaDir: "/tmp/run/cases/c1/meta",
       repoEvalsDir: "tests/evals",
-      durationMs: 500,
     });
 
     expect(parsed.authOrRateLimitError).toBeNull();
@@ -287,7 +282,6 @@ describe("parseAgyTrace", () => {
     const parsed = parseAgyTrace(rawJsonl, "", {
       metaDir: "/tmp/run/cases/c1/meta",
       repoEvalsDir: "tests/evals",
-      durationMs: 100,
     });
 
     expect(parsed.trace.trace_violations.length).toBe(1);

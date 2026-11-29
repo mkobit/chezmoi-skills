@@ -586,7 +586,6 @@ const runSimulatedCase = async (params: {
     const traceOpts = {
       metaDir: workspace.metaDir,
       repoEvalsDir: options.evalsDir,
-      durationMs: execResult.durationMs,
     };
     const parsed =
       options.harness === "codex"
@@ -877,12 +876,6 @@ export const runSimulationSuite = async (
   mkdirSync(runRoot, { recursive: true, mode: 0o700 });
   chmodSync(runRoot, 0o700);
 
-  const simAuthRoot = join(runRoot, "sim_auth");
-  mkdirSync(simAuthRoot, { recursive: true, mode: 0o700 });
-  const simAuthHome = options.invokeSimulator
-    ? simAuthRoot
-    : prepareIsolatedHarnessAuth(simAuthRoot, simHarness);
-
   const cleanup = (): void => {
     if (!options.keepWorkdir) {
       rmSync(runRoot, { recursive: true, force: true });
@@ -907,7 +900,6 @@ export const runSimulationSuite = async (
   const timestamp = new Date().toISOString();
   const runDirName = timestamp.replace(/[:.]/g, "-");
   const runOutDir = join(options.outDir, "runs", runDirName);
-  mkdirSync(runOutDir, { recursive: true });
 
   const results: CaseResult[] = [];
   let abortedEarly = false;
@@ -916,6 +908,13 @@ export const runSimulationSuite = async (
   const invokeSimulator = options.invokeSimulator ?? invokeStructuredHarness;
 
   try {
+    const simAuthRoot = join(runRoot, "sim_auth");
+    mkdirSync(simAuthRoot, { recursive: true, mode: 0o700 });
+    const simAuthHome = options.invokeSimulator
+      ? simAuthRoot
+      : prepareIsolatedHarnessAuth(simAuthRoot, simHarness);
+    mkdirSync(runOutDir, { recursive: true });
+
     for (const testCase of simulationCases) {
       const outcome = await runSimulatedCase({
         testCase,
