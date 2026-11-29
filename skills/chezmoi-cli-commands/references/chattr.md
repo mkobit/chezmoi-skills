@@ -11,7 +11,7 @@ chezmoi chattr attributes target...
 ## Attributes
 
 Attributes are passed as comma-separated modifiers or individual flags.
-Prefix attributes with `+` to add them or `-` to remove them.
+Prefix attributes with `+` to add them or `no` (or `-` after `--` to avoid flag parsing) to remove them.
 
 | Attribute | Description |
 | --- | --- |
@@ -27,5 +27,5 @@ Prefix attributes with `+` to add them or `-` to remove them.
 ```bash
 chezmoi chattr +template ~/.bashrc
 chezmoi chattr +private,+executable ~/.local/bin/deploy
-chezmoi chattr -template ~/.zshrc
+chezmoi chattr -- -template ~/.zshrc
 ```

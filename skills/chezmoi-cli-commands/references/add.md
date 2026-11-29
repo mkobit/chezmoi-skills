@@ -8,7 +8,7 @@
 | `--create` | Add files that should exist, irrespective of their contents |
 | `--encrypt` | Encrypt files using the defined encryption method |
 | `--exact` | Set the exact attribute on added directories |
-| `--follow` | Add the target of the symlink instead of the symlink itself |
+| `-f`, `--follow` | Add the target of the symlink instead of the symlink itself |
 | `--new` | Create a new file if the target does not exist |
 | `-p`, `--prompt` | Interactively prompt before adding each file |
 | `-q`, `--quiet` | Suppress warnings about adding ignored entries |
@@ -21,7 +21,7 @@
 | Flag | Description |
 | --- | --- |
 | `-x`, `--exclude types` | Exclude target state entries of specific types |
-| `-f`, `--force` | Add targets, even if doing so would cause a source template to be overwritten |
+| `--force` | Add targets, even if doing so would cause a source template to be overwritten |
 | `-i`, `--include types` | Include target state entries of specific types |
 | `-r`, `--recursive` | Recurse into subdirectories (enabled by default) |
 
