@@ -71,8 +71,8 @@ This prevents cluttering target directories with lifecycle script files.
 ## Working directory resolution and execution mechanics
 
 chezmoi sets the script working directory to the first existing parent directory in the destination tree.
-Scripts are written to a temporary file in the system temp directory, given executable permissions, and invoked via `exec(3)`.
-Scripts must start with a valid `#!` shebang line or be compiled binary executables.
+Scripts are written to a temporary file in the system temp directory (or `scriptTempDir` when configured, e.g., when `/tmp` is mounted without execute permission), given executable permissions, and invoked via `exec(3)`.
+Scripts must start with a valid `#!` shebang line, match a configured `interpreters` extension, or be compiled binary executables.
 
 ## Suppressing script diffs and status output
 

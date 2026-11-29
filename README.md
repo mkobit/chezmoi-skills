@@ -5,7 +5,7 @@
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-blue)](https://agentskills.io/)
 [![Plugin manifest](https://img.shields.io/badge/plugin%20manifest-Claude-blue)](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview)
 [![chezmoi](https://img.shields.io/badge/chezmoi-tools-blue)](https://github.com/twpayne/chezmoi)
-[![chezmoi docs baseline](https://img.shields.io/badge/chezmoi%20docs%20baseline-unverified-lightgrey)](https://github.com/twpayne/chezmoi/releases)
+[![chezmoi docs baseline](https://img.shields.io/badge/chezmoi%20docs%20baseline-v2.74.2-blue)](https://github.com/twpayne/chezmoi/releases/tag/v2.74.2)
 
 Agent skills for use with chezmoi.
 
@@ -69,8 +69,8 @@ The repository contains a Claude marketplace manifest at [`.claude-plugin/market
 
 | Host | Current status |
 | --- | --- |
-| Claude Code | The repository supplies a Claude marketplace manifest, but installation has not been exercised in automated integration tests. |
-| Codex | The portable and Codex compatibility manifests are present, but this package has not yet passed an end-to-end Codex installation test. |
+| Claude Code | Marketplace add (`mkobit/chezmoi-skills`), plugin install (`chezmoi@chezmoi-skills`), and discovery of all 9 skills verified in isolated state on Claude Code `2.1.327`; live prompt execution requires auth and was not run. |
+| Codex | Marketplace add (`mkobit/chezmoi-skills`) and CLI plugin install (`codex plugin add chezmoi@chezmoi-skills`) verified in isolated state on `codex-cli 0.171.0` with all 9 skill directories cached; interactive `/plugins` UI and live prompt execution require auth and were not run. |
 | Cursor | The skill layout now satisfies Cursor's documented `name`-to-directory requirement, but this package has not yet passed an end-to-end Cursor installation test. |
 | AGY | Compatibility has not been assessed. |
 | Other Agent Skills consumers | The skills follow the open specification, but each host's discovery, packaging, and frontmatter requirements must be verified before claiming support. |

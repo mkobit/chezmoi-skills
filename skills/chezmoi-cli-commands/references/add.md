@@ -8,7 +8,7 @@
 | `--create` | Add files that should exist, irrespective of their contents |
 | `--encrypt` | Encrypt files using the defined encryption method |
 | `--exact` | Set the exact attribute on added directories |
-| `-f`, `--follow` | Add the target of the symlink instead of the symlink itself |
+| `--follow` | Add the target of the symlink instead of the symlink itself |
 | `--new` | Create a new file if the target does not exist |
 | `-p`, `--prompt` | Interactively prompt before adding each file |
 | `-q`, `--quiet` | Suppress warnings about adding ignored entries |

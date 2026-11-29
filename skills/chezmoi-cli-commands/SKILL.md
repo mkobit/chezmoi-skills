@@ -41,9 +41,9 @@ Global flags supported across subcommands:
 - `--source <dir>` — override source directory.
 - `--destination <dir>` — override destination directory.
 - `--config <file>` — use alternate config file.
-- `--color <auto|always|never>` — control colorized output.
-- `--use-builtin-age <bool>` — use builtin age implementation.
-- `--use-builtin-git <bool>` — use builtin git implementation.
+- `--color <auto|on|off>` — control colorized output.
+- `--use-builtin-age <auto|on|off>` — use builtin age implementation.
+- `--use-builtin-git <auto|on|off>` — use builtin git implementation.
 - `--no-pager` / `--no-tty` — disable pager or TTY prompts.
 - `-v` / `--verbose` / `-n` / `--dry-run` — verbose mode or dry run.
 

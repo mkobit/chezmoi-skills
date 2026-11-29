@@ -56,14 +56,14 @@ The `secret` and `secretJSON` template functions execute custom secret helper bi
 | Provider | Template functions / Usage |
 | --- | --- |
 | AWS Secrets Manager | `{{ awsSecretsManager "secret-id" }}` / `{{ awsSecretsManagerRaw "secret-id" }}` |
-| Azure Key Vault | `{{ azureKeyVault "vaultName" "secretName" }}` |
-| Doppler | `{{ doppler "project" "config" "secret" }}` / `{{ dopplerProjectJson "project" "config" }}` |
+| Azure Key Vault | `{{ azureKeyVault "secretName" "vaultName" }}` |
+| Doppler | `{{ doppler "secret" "project" "config" }}` / `{{ dopplerProjectJson "project" "config" }}` |
 | Dashlane | `{{ dashlanePassword "item" }}` / `{{ dashlaneNote "item" }}` |
-| ejson | `{{ ejsonDecrypt "path/to/key" "path/to/ejson" }}` |
-| Keeper | `{{ keeper "record-title" }}` / `{{ keeperDataFields "record-title" }}` |
+| ejson | `{{ ejsonDecrypt "path/to/ejson" }}` / `{{ ejsonDecryptWithKey "path/to/ejson" "key" }}` |
+| Keeper | `{{ keeper "uid" }}` / `{{ keeperFindPassword "record-title" }}` |
 | LastPass | `{{ lastpass "name" }}` |
-| passhole | `{{ passhole "path" }}` |
-| Proton Pass | `{{ protonpass "item-name" }}` |
+| passhole | `{{ passhole "path" "field" }}` |
+| Proton Pass | `{{ protonPass "pass://share-id/item-id/field" }}` |
 | GitHub SSH Keys | `{{ gitHubKeys "username" }}` (retrieves public SSH keys for user; beware key removal policies) |
 
 ## Upstream documentation links

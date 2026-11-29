@@ -54,7 +54,7 @@ Setting `unlock = "auto"` causes chezmoi to invoke `bw unlock --raw` automatical
 
 ## HashiCorp Vault
 
-HashiCorp Vault integration fetches secret keys via `vault kv get` or Vault API endpoints.
+HashiCorp Vault integration fetches secret keys by invoking `vault kv get -format=json $KEY`.
 
 | Function | Signature | Description |
 | --- | --- | --- |
@@ -66,14 +66,12 @@ HashiCorp Vault integration fetches secret keys via `vault kv get` or Vault API 
 
 ### Vault configuration and environment variables
 
-Specify the Vault server address and authentication token in `.chezmoi.toml` or environment variables:
+Configure the `vault` CLI binary path in `chezmoi.toml` if needed, and use `VAULT_ADDR` and `VAULT_TOKEN` environment variables for server address and authentication:
 
 ```toml
 [vault]
-    address = "https://vault.example.com:8200"
+    command = "vault"
 ```
-
-Environment variables `VAULT_ADDR` and `VAULT_TOKEN` override `.chezmoi.toml` settings.
 
 ## KeePassXC
 

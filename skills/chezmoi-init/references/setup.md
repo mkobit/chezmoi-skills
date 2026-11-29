@@ -78,7 +78,7 @@ To install a password manager or prerequisite tools before chezmoi evaluates sou
 
 ```toml
 [hooks.read-source-state.pre]
-command = ".install-password-manager.sh"
+command = ".local/share/chezmoi/.install-password-manager.sh"
 ```
 
 ### Non-Git VCS repositories
