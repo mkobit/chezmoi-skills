@@ -2,6 +2,7 @@ import { Command } from "commander";
 import type { ValidationResult } from "./types";
 import { validateSkills } from "./skills";
 import {
+  validateManifestMetadataSync,
   validateMarketplaceSkillParity,
   validatePlugins,
   validatePortablePluginManifests,
@@ -46,6 +47,7 @@ export const run = async (): Promise<void> => {
   const marketplaceSkillResults =
     await validateMarketplaceSkillParity(claudePluginDir);
   const versionResults = await validateVersionSync(claudePluginDir);
+  const metadataResults = await validateManifestMetadataSync(claudePluginDir);
   const coverageResults = await validateContractCoverage(claudePluginDir);
   const duplicateKeyResults = await validateDuplicateKeys();
   const routingOverlapResults = await validateRoutingOverlap(claudePluginDir);
@@ -57,6 +59,7 @@ export const run = async (): Promise<void> => {
     ...portablePluginResults,
     ...marketplaceSkillResults,
     ...versionResults,
+    ...metadataResults,
     ...coverageResults,
     ...duplicateKeyResults,
     ...routingOverlapResults,
