@@ -142,7 +142,7 @@ Verify token headroom (`<= 600` tokens for `SKILL.md` bodies, `<= 1500` tokens f
 #### 2. `skills/chezmoi-templating/SKILL.md` (Modify)
 
 - **Type / scope:** Skill entrypoint (Markdown, body `<= 600` tokens).
-- **Proposed changes:** Add `[template-readability.md](references/template-readability.md)` under `## Reference guides` with trigger keywords (`complex boolean chains`, `whitespace trimming`, `comments`, `pipelines`, `readability`).
+- **Proposed changes:** Add `[template-readability.md](../../skills/chezmoi-templating/references/template-readability.md)` under `## Reference guides` with trigger keywords (`complex boolean chains`, `whitespace trimming`, `comments`, `pipelines`, `readability`).
 
 #### 3. `skills/chezmoi-file-attributes/SKILL.md` (Modify)
 
