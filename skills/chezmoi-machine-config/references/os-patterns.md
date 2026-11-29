@@ -143,6 +143,7 @@ Example: chassis type (laptop vs desktop):
 
 [data]
     chassisType = {{ $chassisType | quote }}
+```
 
 ## GitHub Codespaces and Remote Containers
 
