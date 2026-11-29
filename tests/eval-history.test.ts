@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -459,5 +460,40 @@ describe("concurrent appendHistoryRecord", () => {
     expect(result).toEqual({ appended: true, recordId: record.record_id });
     expect(validateHistoryFile(historyPath).count).toBe(1);
     expect(existsSync(lockPath)).toBe(false);
+  });
+
+  it("removes the lockfile when appendHistoryRecord throws on a corrupt ledger", () => {
+    const dir = makeTempDir("chezmoi-history-corrupt-lock-");
+    const historyPath = join(dir, "history.jsonl");
+    const lockPath = `${historyPath}.lock`;
+    writeFileSync(historyPath, "<<<<<<< HEAD\n", "utf-8");
+
+    const record = buildHistoryRecord({ summary: makeRunSummary() });
+    expect(() => appendHistoryRecord(historyPath, record)).toThrow(
+      "Invalid JSON",
+    );
+    expect(existsSync(lockPath)).toBe(false);
+  });
+
+  it("rethrows non-ENOENT errors when inspecting or removing a stale lockfile", () => {
+    if (process.getuid?.() === 0) {
+      return;
+    }
+    const dir = makeTempDir("chezmoi-history-eacces-lock-");
+    const historyPath = join(dir, "history.jsonl");
+    const lockPath = `${historyPath}.lock`;
+    writeFileSync(lockPath, "999999\n", "utf-8");
+    const past = new Date(Date.now() - 60_000);
+    utimesSync(lockPath, past, past);
+
+    chmodSync(dir, 0o555);
+    try {
+      const record = buildHistoryRecord({ summary: makeRunSummary() });
+      expect(() => appendHistoryRecord(historyPath, record)).toThrow(
+        /EACCES|EPERM/,
+      );
+    } finally {
+      chmodSync(dir, 0o755);
+    }
   });
 });
