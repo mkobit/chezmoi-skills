@@ -212,6 +212,78 @@ export const validateVersionSync = async (
   }
 };
 
+const checkMetadataFieldSync = (
+  field: string,
+  entries: Array<{ source: string; value: unknown }>,
+): ValidationResult => {
+  const name = `manifest ${field} sync`;
+  const expected = entries[0]?.value;
+  if (typeof expected !== "string" || expected.length === 0) {
+    return {
+      valid: false,
+      name,
+      details: `${entries[0]?.source ?? "root"} is missing ${field}`,
+    };
+  }
+
+  const mismatched = entries.filter((entry) => entry.value !== expected);
+  if (mismatched.length > 0) {
+    const details = entries
+      .map((entry) => `${entry.source}=${JSON.stringify(entry.value)}`)
+      .join(", ");
+    return { valid: false, name, details: `${field} out of sync: ${details}` };
+  }
+
+  return { valid: true, name };
+};
+
+export const validateManifestMetadataSync = async (
+  claudePluginDir: string = ".claude-plugin",
+  rootDir: string = ".",
+): Promise<ValidationResult[]> => {
+  const readJson = async (path: string) =>
+    JSON.parse(await readFile(path, "utf-8"));
+
+  try {
+    const plugin = await readJson(join(claudePluginDir, "plugin.json"));
+    const marketplace = await readJson(
+      join(claudePluginDir, "marketplace.json"),
+    );
+    const rootPlugin = await readJson(join(rootDir, "plugin.json"));
+    const codexPlugin = await readJson(
+      join(rootDir, ".codex-plugin", "plugin.json"),
+    );
+
+    const descriptions = [
+      { source: "root plugin.json", value: rootPlugin.description },
+      { source: ".codex-plugin/plugin.json", value: codexPlugin.description },
+      { source: ".claude-plugin/plugin.json", value: plugin.description },
+      { source: "marketplace.json", value: marketplace.description },
+      ...(marketplace.plugins ?? []).map(
+        (p: { description?: unknown }, i: number) => ({
+          source: `marketplace.json plugins[${i}]`,
+          value: p.description,
+        }),
+      ),
+    ];
+
+    const homepages = [
+      { source: "root plugin.json", value: rootPlugin.homepage },
+      { source: ".codex-plugin/plugin.json", value: codexPlugin.homepage },
+      { source: ".claude-plugin/plugin.json", value: plugin.homepage },
+    ];
+
+    return [
+      checkMetadataFieldSync("description", descriptions),
+      checkMetadataFieldSync("homepage", homepages),
+    ];
+  } catch (e) {
+    return [
+      { valid: false, name: "manifest metadata sync", details: String(e) },
+    ];
+  }
+};
+
 export const validateMarketplaceSkillParity = async (
   claudePluginDir: string = ".claude-plugin",
 ): Promise<ValidationResult[]> => {

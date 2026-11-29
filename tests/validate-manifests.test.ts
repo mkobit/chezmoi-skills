@@ -5,6 +5,7 @@ import { join } from "path";
 import {
   codexPluginJsonSchema,
   portablePluginJsonSchema,
+  validateManifestMetadataSync,
   validateMarketplaceSkillParity,
   validateVersionSync,
 } from "../scripts/skills/validate/manifests";
@@ -283,6 +284,89 @@ describe("validateVersionSync", () => {
         name: "version sync",
         details:
           "Versions out of sync: .release-please-manifest.json=1.0.0, root plugin.json=1.0.0, .codex-plugin/plugin.json=1.0.1, .claude-plugin/plugin.json=1.0.0, package.json=1.0.0, marketplace.json plugins[0]=1.0.0",
+      },
+    ]);
+  });
+});
+
+describe("validateManifestMetadataSync", () => {
+  const createMetadataFixture = (overrides?: {
+    claudeDescription?: string;
+    claudeHomepage?: string;
+  }) => {
+    const root = mkdtempSync(join(tmpdir(), "chezmoi-skills-metadata-"));
+    temporaryDirectories.push(root);
+    const claudePluginDirectory = join(root, ".claude-plugin");
+    const codexPluginDirectory = join(root, ".codex-plugin");
+    mkdirSync(claudePluginDirectory);
+    mkdirSync(codexPluginDirectory);
+
+    const description = "Agent skills for managing dotfiles with chezmoi.";
+    const homepage = "https://github.com/mkobit/chezmoi-skills";
+
+    writeFileSync(
+      join(root, "plugin.json"),
+      JSON.stringify({ description, homepage }),
+    );
+    writeFileSync(
+      join(codexPluginDirectory, "plugin.json"),
+      JSON.stringify({ description, homepage }),
+    );
+    writeFileSync(
+      join(claudePluginDirectory, "plugin.json"),
+      JSON.stringify({
+        description: overrides?.claudeDescription ?? description,
+        ...(overrides?.claudeHomepage !== "" && {
+          homepage: overrides?.claudeHomepage ?? homepage,
+        }),
+      }),
+    );
+    writeFileSync(
+      join(claudePluginDirectory, "marketplace.json"),
+      JSON.stringify({
+        description,
+        plugins: [{ description }],
+      }),
+    );
+
+    return { root, claudePluginDirectory };
+  };
+
+  it("passes when description and homepage match across all plugin manifests", async () => {
+    const { root, claudePluginDirectory } = createMetadataFixture();
+
+    const results = await validateManifestMetadataSync(
+      claudePluginDirectory,
+      root,
+    );
+
+    expect(results).toEqual([
+      { valid: true, name: "manifest description sync" },
+      { valid: true, name: "manifest homepage sync" },
+    ]);
+  });
+
+  it("rejects mismatched description and missing homepage", async () => {
+    const { root, claudePluginDirectory } = createMetadataFixture({
+      claudeDescription: "Drifted description.",
+      claudeHomepage: "",
+    });
+
+    const results = await validateManifestMetadataSync(
+      claudePluginDirectory,
+      root,
+    );
+
+    expect(results).toEqual([
+      {
+        valid: false,
+        name: "manifest description sync",
+        details: expect.stringContaining("description out of sync:"),
+      },
+      {
+        valid: false,
+        name: "manifest homepage sync",
+        details: expect.stringContaining("homepage out of sync:"),
       },
     ]);
   });

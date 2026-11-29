@@ -1,11 +1,12 @@
 {
   "name": "chezmoi",
   "version": "0.0.1",
-  "description": "Agent skills for managing dotfiles with chezmoi, including templates, source directory, targets, and config.",
+  "description": "Agent skills for managing dotfiles with chezmoi.",
   "author": {
     "name": "Mike Kobit",
     "url": "https://github.com/mkobit"
   },
+  "homepage": "https://github.com/mkobit/chezmoi-skills",
   "repository": "https://github.com/mkobit/chezmoi-skills",
   "license": "MIT",
   "keywords": ["chezmoi", "dotfiles", "homedir"]

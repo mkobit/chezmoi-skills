@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "chezmoi-skills",
-  "description": "Agent skills for chezmoi dotfile management",
+  "description": "Agent skills for managing dotfiles with chezmoi.",
   "owner": {
     "name": "Mike Kobit",
     "url": "https://github.com/mkobit"
@@ -10,7 +10,7 @@
     {
       "name": "chezmoi",
       "source": "./",
-      "description": "Agent skills for chezmoi dotfile management",
+      "description": "Agent skills for managing dotfiles with chezmoi.",
       "version": "0.0.1",
       "skills": "./skills"
     }

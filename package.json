@@ -18,10 +18,10 @@
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
+    "@types/bun": "1.4.4",
     "commander": "15.1.0",
-    "cspell": "^10.5.1",
-    "gpt-tokenizer": "^4.1.2",
+    "cspell": "10.5.1",
+    "gpt-tokenizer": "4.1.2",
     "gray-matter": "4.0.3",
     "markdownlint-cli2": "0.24.1",
     "yaml": "2.9.1",
