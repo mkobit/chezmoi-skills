@@ -1,9 +1,14 @@
 import {
   appendFileSync,
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
+  statSync,
+  unlinkSync,
   writeFileSync,
+  writeSync,
 } from "fs";
 import { dirname } from "path";
 import { z } from "zod";
@@ -340,6 +345,80 @@ export const validateHistoryFile = (
   return { count: records.length, records };
 };
 
+const LOCK_TIMEOUT_MS = 10_000;
+const LOCK_STALE_MS = 30_000;
+const LOCK_RETRY_BASE_MS = 10;
+const LOCK_RETRY_MAX_MS = 50;
+
+const sleepSync = (ms: number): void => {
+  const sab = new SharedArrayBuffer(4);
+  Atomics.wait(new Int32Array(sab), 0, 0, ms);
+};
+
+/**
+ * Serializes access to `targetPath` across processes using an exclusive lockfile.
+ */
+const withFileLock = <T>(targetPath: string, fn: () => T): T => {
+  mkdirSync(dirname(targetPath), { recursive: true });
+  const lockPath = `${targetPath}.lock`;
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  let attempt = 0;
+
+  while (true) {
+    try {
+      const fd = openSync(lockPath, "wx");
+      try {
+        writeSync(fd, `${process.pid}\n`);
+      } finally {
+        closeSync(fd);
+      }
+      break;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "EEXIST") {
+        throw err;
+      }
+
+      try {
+        const stats = statSync(lockPath);
+        if (Date.now() - stats.mtimeMs > LOCK_STALE_MS) {
+          unlinkSync(lockPath);
+          continue;
+        }
+      } catch {
+        // Lock was released concurrently; retry immediately.
+        continue;
+      }
+
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `Timed out waiting for history lock ${lockPath} after ${LOCK_TIMEOUT_MS}ms.`,
+        );
+      }
+
+      const jitter = Math.floor(Math.random() * 5);
+      const delay = Math.min(
+        LOCK_RETRY_BASE_MS * 1.5 ** attempt + jitter,
+        LOCK_RETRY_MAX_MS,
+      );
+      attempt += 1;
+      sleepSync(delay);
+    }
+  }
+
+  try {
+    return fn();
+  } finally {
+    try {
+      unlinkSync(lockPath);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw err;
+      }
+    }
+  }
+};
+
 /**
  * Appends a single history record to the JSONL ledger unless its `record_id` already exists.
  */
@@ -349,29 +428,30 @@ export const appendHistoryRecord = (
 ): { appended: boolean; recordId: string } => {
   const validated = HistoryRecordSchema.parse(record);
 
-  if (existsSync(historyPath)) {
-    const existing = parseHistoryFileLines(historyPath);
-    if (
-      existing.some((entry) => entry.record.record_id === validated.record_id)
-    ) {
-      console.log(
-        `Skipped duplicate history entry ${validated.record_id.slice(0, 12)}`,
+  return withFileLock(historyPath, () => {
+    if (existsSync(historyPath)) {
+      const existing = parseHistoryFileLines(historyPath);
+      if (
+        existing.some((entry) => entry.record.record_id === validated.record_id)
+      ) {
+        console.log(
+          `Skipped duplicate history entry ${validated.record_id.slice(0, 12)}`,
+        );
+        return { appended: false, recordId: validated.record_id };
+      }
+
+      const rawExisting = readFileSync(historyPath, "utf-8");
+      const needsLeadingNewline =
+        rawExisting.length > 0 && !rawExisting.endsWith("\n");
+      appendFileSync(
+        historyPath,
+        `${needsLeadingNewline ? "\n" : ""}${JSON.stringify(validated)}\n`,
+        "utf-8",
       );
-      return { appended: false, recordId: validated.record_id };
+      return { appended: true, recordId: validated.record_id };
     }
 
-    const rawExisting = readFileSync(historyPath, "utf-8");
-    const needsLeadingNewline =
-      rawExisting.length > 0 && !rawExisting.endsWith("\n");
-    appendFileSync(
-      historyPath,
-      `${needsLeadingNewline ? "\n" : ""}${JSON.stringify(validated)}\n`,
-      "utf-8",
-    );
+    writeFileSync(historyPath, `${JSON.stringify(validated)}\n`, "utf-8");
     return { appended: true, recordId: validated.record_id };
-  }
-
-  mkdirSync(dirname(historyPath), { recursive: true });
-  writeFileSync(historyPath, `${JSON.stringify(validated)}\n`, "utf-8");
-  return { appended: true, recordId: validated.record_id };
+  });
 };
