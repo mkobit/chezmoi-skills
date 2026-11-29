@@ -5,10 +5,11 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { join, resolve } from "path";
 import { runCli } from "../scripts/evals/cli.ts";
 import {
   aggregateLatencyMs,
@@ -361,5 +362,102 @@ describe("CLI validate and --record-history guards", () => {
     ]);
     expect(dryRunCode).toBe(0);
     expect(existsSync(historyPath)).toBe(false);
+  });
+});
+
+describe("concurrent appendHistoryRecord", () => {
+  const historyModulePath = resolve(
+    import.meta.dir,
+    "../scripts/evals/history.ts",
+  );
+
+  const spawnAppendWorker = async (
+    historyPath: string,
+    record: ReturnType<typeof buildHistoryRecord>,
+  ): Promise<{ exitCode: number; appended: boolean; stderr: string }> => {
+    const script = [
+      `import { appendHistoryRecord } from ${JSON.stringify(historyModulePath)};`,
+      `const result = appendHistoryRecord(${JSON.stringify(historyPath)}, ${JSON.stringify(record)});`,
+      `console.log(JSON.stringify(result));`,
+    ].join("\n");
+
+    const proc = Bun.spawn(["bun", "-e", script], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    const lastLine = stdout.trim().split("\n").pop() ?? "{}";
+    const parsed = JSON.parse(lastLine) as { appended?: boolean };
+    return { exitCode, appended: Boolean(parsed.appended), stderr };
+  };
+
+  it("preserves all distinct records when writers race on an absent ledger", async () => {
+    const dir = makeTempDir("chezmoi-history-concurrent-distinct-");
+    const historyPath = join(dir, "nested", "history.jsonl");
+    const records = Array.from({ length: 6 }, (_, i) =>
+      buildHistoryRecord({
+        summary: makeRunSummary({
+          commit_sha: `111111${i}`,
+          timestamp: `2026-11-24T1${i}:00:00.000Z`,
+        }),
+      }),
+    );
+
+    const results = await Promise.all(
+      records.map((record) => spawnAppendWorker(historyPath, record)),
+    );
+
+    for (const result of results) {
+      expect(result.exitCode).toBe(0);
+      expect(result.appended).toBe(true);
+    }
+
+    const validated = validateHistoryFile(historyPath);
+    expect(validated.count).toBe(records.length);
+    expect(validated.records.map((r) => r.record_id).sort()).toEqual(
+      records.map((r) => r.record_id).sort(),
+    );
+    expect(existsSync(`${historyPath}.lock`)).toBe(false);
+  });
+
+  it("leaves exactly one record when concurrent writers append the same record_id", async () => {
+    const dir = makeTempDir("chezmoi-history-concurrent-dup-");
+    const historyPath = join(dir, "history.jsonl");
+    const record = buildHistoryRecord({ summary: makeRunSummary() });
+
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => spawnAppendWorker(historyPath, record)),
+    );
+
+    for (const result of results) {
+      expect(result.exitCode).toBe(0);
+    }
+    expect(results.filter((r) => r.appended)).toHaveLength(1);
+    expect(results.filter((r) => !r.appended)).toHaveLength(3);
+
+    const validated = validateHistoryFile(historyPath);
+    expect(validated.count).toBe(1);
+    expect(validated.records[0]?.record_id).toBe(record.record_id);
+    expect(existsSync(`${historyPath}.lock`)).toBe(false);
+  });
+
+  it("recovers from a stale lockfile left by a crashed process", () => {
+    const dir = makeTempDir("chezmoi-history-stale-lock-");
+    const historyPath = join(dir, "history.jsonl");
+    const lockPath = `${historyPath}.lock`;
+    writeFileSync(lockPath, "999999\n", "utf-8");
+    const past = new Date(Date.now() - 60_000);
+    utimesSync(lockPath, past, past);
+
+    const record = buildHistoryRecord({ summary: makeRunSummary() });
+    const result = appendHistoryRecord(historyPath, record);
+
+    expect(result).toEqual({ appended: true, recordId: record.record_id });
+    expect(validateHistoryFile(historyPath).count).toBe(1);
+    expect(existsSync(lockPath)).toBe(false);
   });
 });
