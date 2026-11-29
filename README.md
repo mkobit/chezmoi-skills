@@ -35,6 +35,34 @@ Cursor discovers project skills from `.agents/skills/` and `.cursor/skills/`, in
 
 AGY and other Agent Skills consumers require their own documented discovery or packaging steps.
 
+## Skills by task
+
+| Task | Skill |
+| --- | --- |
+| Look up or run `chezmoi` CLI subcommands | [`chezmoi-cli-commands`](skills/chezmoi-cli-commands/) |
+| Configure `chezmoi` settings, data, tools, hooks, and git integration | [`chezmoi-configuration`](skills/chezmoi-configuration/) |
+| Include external files, archives, and git repositories | [`chezmoi-externals`](skills/chezmoi-externals/) |
+| Manage target file attributes, path mapping, and root control files | [`chezmoi-file-attributes`](skills/chezmoi-file-attributes/) |
+| Bootstrap `chezmoi`, clone dotfiles, migrate, or run init scripts | [`chezmoi-init`](skills/chezmoi-init/) |
+| Manage multi-machine dotfiles with conditionals and ignores | [`chezmoi-machine-config`](skills/chezmoi-machine-config/) |
+| Manage `run_`, `run_once_`, `run_onchange_`, `run_before_`, and `run_after_` scripts | [`chezmoi-scripts`](skills/chezmoi-scripts/) |
+| Integrate password managers and `age` or `gpg` encryption | [`chezmoi-secrets-management`](skills/chezmoi-secrets-management/) |
+| Write Go templates, Sprig functions, shared fragments, and prompts | [`chezmoi-templating`](skills/chezmoi-templating/) |
+
+## First-use check
+
+Run a read-only prompt in your agent host to confirm skill discovery without changing files:
+
+> Which `chezmoi` command shows pending changes without modifying the target directory, and what flags make it show a diff? Answer without running commands or editing files.
+
+Expected result: the agent loads [`chezmoi-cli-commands`](skills/chezmoi-cli-commands/) and identifies `chezmoi status` and `chezmoi diff` (or `chezmoi apply --dry-run --verbose`) without modifying files.
+
+If the host does not load the skill, check its discovery location:
+
+- Verify that each copied or symlinked directory in the host's skill path (such as `.agents/skills/` or `.cursor/skills/`) contains `SKILL.md` directly inside a directory whose name matches the `name` field in frontmatter (for example, `.agents/skills/chezmoi-cli-commands/SKILL.md`).
+- Confirm that symlinks resolve to readable files and are not broken.
+- Restart or reload the host session so it re-indexes newly added skill directories.
+
 ## Compatibility status
 
 The repository contains a Claude marketplace manifest at [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json), a portable [Agent Plugins manifest](plugin.json), and a Codex compatibility manifest at [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json).
