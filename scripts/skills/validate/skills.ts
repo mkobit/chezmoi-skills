@@ -7,6 +7,7 @@ import { encode } from "gpt-tokenizer";
 import type { ValidationResult } from "./types";
 import { checkSingleSentencePerLine } from "./prose";
 import { checkInternalLinks } from "./links";
+import { checkCodeFences } from "./fences";
 
 export const skillSchema = z.object({
   name: z.string().max(64, "name must be 64 characters or less"),
@@ -206,6 +207,17 @@ export const validateSkillDir = async (
       });
     } else {
       results.push({ valid: true, name: `${relPath} internal links` });
+    }
+
+    const fenceErrors = checkCodeFences(fileContent);
+    if (fenceErrors.length > 0) {
+      results.push({
+        valid: false,
+        name: `${relPath} code fences`,
+        details: fenceErrors.join("; "),
+      });
+    } else {
+      results.push({ valid: true, name: `${relPath} code fences` });
     }
 
     const { content: bodyContent } = matter(fileContent);

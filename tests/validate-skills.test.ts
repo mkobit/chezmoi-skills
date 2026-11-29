@@ -6,6 +6,7 @@ import {
   validateSkillDir,
   validateSkills,
 } from "../scripts/skills/validate/skills";
+import { checkCodeFences } from "../scripts/skills/validate/fences";
 
 const temporaryDirectories: string[] = [];
 
@@ -151,5 +152,66 @@ describe("validateSkills", () => {
 
     expect(results.length).toBeGreaterThan(0);
     expect(results.every((result) => result.valid)).toBe(true);
+  });
+});
+
+describe("checkCodeFences", () => {
+  it("accepts valid balanced backtick, tilde, and nested/longer fences", () => {
+    const content = [
+      "---",
+      "name: example",
+      "---",
+      "",
+      "```bash",
+      "echo hello",
+      "```",
+      "",
+      "~~~toml",
+      'key = "value"',
+      "~~~",
+      "",
+      "````markdown",
+      "```bash",
+      "echo nested",
+      "```",
+      "````",
+      "",
+      "~~~markdown",
+      "```yaml",
+      "a: 1",
+      "```",
+      "~~~",
+      "",
+    ].join("\n");
+
+    expect(checkCodeFences(content)).toEqual([]);
+  });
+
+  it("rejects an unclosed backtick or tilde fence at EOF", () => {
+    const unclosedBacktick = "```bash\necho hello\n";
+    expect(checkCodeFences(unclosedBacktick)).toEqual([
+      "Line 1: Unclosed ``` code fence",
+    ]);
+
+    const unclosedTilde = "~~~toml\nkey = 1\n";
+    expect(checkCodeFences(unclosedTilde)).toEqual([
+      "Line 1: Unclosed ~~~ code fence",
+    ]);
+  });
+
+  it("rejects opening a language-tagged fence while another fence is open", () => {
+    const content = [
+      "```toml",
+      'key = "value"',
+      "",
+      "```bash",
+      "echo oops",
+      "```",
+    ].join("\n");
+
+    const errors = checkCodeFences(content);
+    expect(errors).toEqual([
+      'Line 4: Found fence with info string "bash" while ``` fence from line 1 is still open',
+    ]);
   });
 });
