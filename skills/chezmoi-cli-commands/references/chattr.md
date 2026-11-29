@@ -10,17 +10,23 @@ chezmoi chattr attributes target...
 
 ## Attributes
 
-Attributes are passed as comma-separated modifiers or individual flags.
+Attributes are passed as comma-separated positional modifiers (or `-r`/`--recursive` to recurse into directories, default `false`).
 Prefix attributes with `+` to add them or `no` (or `-` after `--` to avoid flag parsing) to remove them.
 
-| Attribute | Description |
+| Attribute (abbrev.) | Description |
 | --- | --- |
-| `executable` | Mark target file as executable |
-| `private` | Mark target file with private permissions (`0600` for files, `0700` for directories) |
-| `template` | Treat target file as a Go template |
-| `exact` | Mark directory as exact state |
-| `readonly` | Mark target file as read-only |
+| `after` (`a`) | Run script after target updates |
+| `before` (`b`) | Run script before target updates |
+| `empty` (`e`) | Create empty target file |
 | `encrypted` | Encrypt target file using configured encryption backend |
+| `exact` | Mark directory as exact state |
+| `executable` (`x`) | Mark target file as executable |
+| `once` (`o`) | Run script only once |
+| `onchange` | Run script when its contents change |
+| `private` (`p`) | Mark target file with private permissions (`0600` for files, `0700` for directories) |
+| `readonly` (`r`) | Mark target file as read-only |
+| `remove` | Remove target entry |
+| `template` (`t`) | Treat target file as a Go template |
 
 ## Examples
 

@@ -14,7 +14,7 @@ Patterns for branching on operating system, distribution, architecture, hostname
 
 `.chezmoi.os` values come from Go's `runtime.GOOS`: `linux`, `darwin`, `windows`, `freebsd`, etc.
 `.chezmoi.arch` comes from `runtime.GOARCH`: `amd64`, `arm64`, etc.
-On Windows systems, `.chezmoi.windowsVersion` provides build and version numbers (e.g., `10.0.19045`).
+On Windows systems, `.chezmoi.windowsVersion` is an object providing version and build fields (such as `currentBuild`, `currentMajorVersionNumber`, `displayVersion`, and `productName`).
 
 ## Linux distribution conditionals
 
@@ -151,7 +151,7 @@ Detect Codespaces environment using `env "CODESPACES"` in `.chezmoi.$FORMAT.tmpl
 Skip interactive prompts when running inside container environments to ensure non-interactive initialization.
 
 ```gotmpl
-{{- $codespaces := env "CODESPACES" | quote | bool -}}
+{{- $codespaces := env "CODESPACES" | not | not -}}
 
 [data]
     codespaces = {{ $codespaces }}

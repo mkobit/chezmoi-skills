@@ -85,5 +85,4 @@ Only root entries starting with `.chezmoi` (such as `.chezmoiignore`, `.chezmoi.
 ## `modify_` script mechanics
 
 A file with the `modify_` attribute is executed as a script during `chezmoi apply`.
-The script receives the current target file path as an argument (or target file contents on standard input).
-The script writes modified file contents to standard output, which chezmoi then updates in the target state.
+The script receives the current target file contents on standard input (empty if the file does not exist) and writes the new contents to standard output, which chezmoi then updates in the target state.

@@ -44,13 +44,12 @@ Configure the tools used for editing, diffing, and merging files.
 
 ```toml
 [diff]
-  command = "delta"
-  pager = "less"
+  pager = "delta"
 ```
 
 ```toml
 [diff]
-  command = "diff-so-fancy"
+  pager = "diff-so-fancy"
 ```
 
 ## Merge

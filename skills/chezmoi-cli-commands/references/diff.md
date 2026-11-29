@@ -19,7 +19,7 @@ The default value of `diff.args` is `["{{ .Destination }}", "{{ .Target }}"]`.
 | `-i`, `--include types` | Include target state entries of specific types |
 | `--init` | Regenerate and reload the config file from its template before computing the target state |
 | `-P`, `--parent-dirs` | Execute the command on target and all its parent directories |
-| `-r`, `--recursive` | Recurse into subdirectories (enabled by default) |
+| `-r`, `--recursive` | Recurse into subdirectories (default `false`) |
 
 ## Examples
 

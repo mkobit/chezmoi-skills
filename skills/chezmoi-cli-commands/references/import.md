@@ -8,11 +8,11 @@ Supported archive formats include `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tbz2`
 
 | Flag | Description |
 | --- | --- |
-| `--destination dir` | Set destination directory prefix for imported files |
+| `-d`, `--destination dir` | Set destination directory prefix for imported files |
 | `--exact` | Set the exact attribute on imported directories |
 | `-x`, `--exclude types` | Exclude target state entries of specific types |
 | `-i`, `--include types` | Include target state entries of specific types |
-| `--remove-destination` | Remove destination directory before importing |
+| `-r`, `--remove-destination` | Remove destination directory before importing |
 | `--strip-components n` | Strip specified number of leading path components from archive entries |
 
 ## Examples

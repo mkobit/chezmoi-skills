@@ -51,7 +51,7 @@ Command functions execute every time the template is executed — commands must 
 | `completion shell` | Output shell completion script for specified shell (`bash`, `zsh`, `fish`, `powershell`) |
 | `debugf format args...` | Output formatted debug message to stderr without aborting |
 | `warnf format args...` | Output formatted warning message to stderr |
-| `decrypt path` | Decrypt file contents using configured encryption backend |
+| `decrypt ciphertext` | Decrypt ciphertext string using configured encryption backend |
 | `encrypt text` | Encrypt string using configured encryption backend |
 | `ensureLinePrefix prefix text` | Ensure every non-empty line of `text` starts with `prefix` |
 | `eqFold string1 string2 [extra...]` | True if the strings are equal under Unicode case-folding |
@@ -81,17 +81,18 @@ Command functions execute every time the template is executed — commands must 
 
 ## `chezmoi:template:` inline directives
 
-Control template parsing directly inside template files using top-line comment directives:
+Control template parsing directly inside template files using `chezmoi:template:` comment directives:
 
 ```gotmpl
-# chezmoi:template:left-delimiter=[[ right-delimiter=]] encoding=utf-8-bom format-indent=2 line-endings=lf missing-key=error
+# chezmoi:template:left-delimiter=[[ right-delimiter=]] encoding=utf-8-bom format-indent-width=2 line-endings=lf missing-key=error
 ```
 
 Supported options:
 
 - `left-delimiter` / `right-delimiter` — customize template tag delimiters (e.g. `[[` and `]]`).
 - `encoding` — specify output file encoding (`utf-8`, `utf-8-bom`, `utf-16-be`, `utf-16-be-bom`, `utf-16-le`, `utf-16-le-bom`).
-- `format-indent` / `format-indent-width` — set indentation width in spaces for `toJson`, `toYaml`, `toToml`.
+- `format-indent` — set literal indentation string (e.g. `"\t"`) for `toJson`, `toYaml`, `toToml`.
+- `format-indent-width` — set indentation width in spaces for `toJson`, `toYaml`, `toToml`.
 - `line-endings` — force output line endings (`crlf`, `lf`, `native`).
 - `missing-key` — control missing map key behavior (`error`, `invalid`, `zero`).
 
