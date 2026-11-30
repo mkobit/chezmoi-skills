@@ -72,7 +72,7 @@ The repository contains a Claude marketplace manifest at [`.claude-plugin/market
 | Claude Code | Marketplace add (`mkobit/chezmoi-skills`), plugin install (`chezmoi@chezmoi-skills`), and discovery of all 9 skills verified in isolated state on Claude Code `2.1.327`; live prompt execution requires auth and was not run. |
 | Codex | Marketplace add (`mkobit/chezmoi-skills`) and CLI plugin install (`codex plugin add chezmoi@chezmoi-skills`) verified in isolated state on `codex-cli 0.171.0` with all 9 skill directories cached; interactive `/plugins` UI and live prompt execution require auth and were not run. |
 | Cursor | The skill layout now satisfies Cursor's documented `name`-to-directory requirement, but this package has not yet passed an end-to-end Cursor installation test. |
-| AGY | Compatibility has not been assessed. |
+| AGY | Plugin validation (`agy plugin validate .`), remote install (`agy plugin install https://github.com/mkobit/chezmoi-skills`), and discovery of all 9 skills (`agy plugin list --json`) verified in isolated state on `agy 1.5.20`; live prompt execution requires auth and was not run. |
 | Other Agent Skills consumers | The skills follow the open specification, but each host's discovery, packaging, and frontmatter requirements must be verified before claiming support. |
 
 Do not treat the table as a support guarantee.
