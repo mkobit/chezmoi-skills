@@ -46,7 +46,7 @@ chezmoi state get-bucket --bucket=entryState     # run_onchange_ and managed ent
 Delete a single key to re-run one script without affecting other entries:
 
 ```sh
-chezmoi state delete --bucket=scriptState --key=<sha256>                 # re-run one run_once_ script
+chezmoi state delete --bucket=scriptState --key=$SHA256                  # re-run one run_once_ script
 chezmoi state delete --bucket=entryState --key=/path/to/target-script    # re-run one run_onchange_ script
 ```
 
