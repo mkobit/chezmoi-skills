@@ -63,6 +63,8 @@ Embed a SHA256 hash of another file using `include` so the script content change
 dconf load / < {{ joinPath .chezmoi.sourceDir "dconf.ini" | quote }}
 ```
 
+Add `dconf.ini` to `.chezmoiignore` so chezmoi does not create `dconf.ini` in your home directory.
+
 ## `.chezmoiscripts/` special directory
 
 Scripts placed in the `.chezmoiscripts/` directory at the source root are executed during `chezmoi apply` without creating target state directories.

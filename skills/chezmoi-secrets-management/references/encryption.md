@@ -43,6 +43,27 @@ chezmoi decrypt encrypted_private_id_ed25519.age
 
 The identity file must be present and readable when running `chezmoi apply`.
 
+### Symmetric and passphrase age encryption
+
+Use symmetric key encryption with a single identity:
+
+```toml
+encryption = "age"
+[age]
+  identity = "~/.ssh/id_rsa"
+  symmetric = true
+```
+
+Or use symmetric encryption with a passphrase, which prompts on `add --encrypt`, `apply`, `diff`, and `status`:
+
+```toml
+encryption = "age"
+[age]
+  passphrase = true
+```
+
+chezmoi's builtin age backend does not support `symmetric`, `passphrase`, or SSH keys; install the external `age` binary for these modes.
+
 ## Encrypted files with GPG
 
 ### GPG setup

@@ -13,7 +13,9 @@ The order of arguments to `merge.command` is set by `merge.args`.
 Each argument is interpreted as a template with the variables `.Destination`, `.Source`, and `.Target` available corresponding to the path of the file in the destination state, the source state, and the target state respectively.
 The default value of `merge.args` is `["{{ .Destination }}", "{{ .Source }}", "{{ .Target }}"]`.
 
-## Flags
+## `merge-all` flags
+
+`chezmoi merge` does not accept `--init` or `--recursive`.
 
 | Flag | Description |
 | --- | --- |

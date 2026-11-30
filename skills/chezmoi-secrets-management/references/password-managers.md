@@ -11,34 +11,44 @@ chezmoi provides template functions to retrieve secrets dynamically from primary
 | `onepasswordRead` | `onepasswordRead url [account]` | String |
 | `onepassword` | `onepassword uuid [vault [account]]` | Map object |
 | `onepasswordDetailsFields` | `onepasswordDetailsFields uuid [vault [account]]` | Map object |
+| `onepasswordItemFields` | `onepasswordItemFields uuid [vault [account]]` | Map object |
 | `onepasswordDocument` | `onepasswordDocument uuid [vault [account]]` | Raw string |
 
 ```gotmpl
 {{ onepasswordRead "op://vault/item/field" }}
 {{ (onepassword "$UUID").fields }}
 {{ (onepasswordDetailsFields "$UUID").password.value }}
+{{ (onepasswordItemFields "$UUID").exampleLabel.value }}
 {{- onepasswordDocument "$UUID" -}}
 ```
 
 `onepasswordRead` accepts Secret Reference URIs in the format `op://vault/item/field` or `op://vault/item/section/field`.
 `onepassword` returns structured data from `op item get --format=json`.
-`onepasswordDetailsFields` maps fields by label name for simplified lookup.
+`onepasswordDetailsFields` maps `details.sections` fields by label; `onepasswordItemFields` maps `fields` across `details.sections` by label (`n`).
 If `op` is locked, chezmoi prompts interactively to sign in unless `op` desktop app integration is active.
 
 ## Bitwarden
 
-Bitwarden integration uses the `bw` CLI to access logins, fields, and attachments.
+Bitwarden integration uses the `bw`, `bws` (Secrets Manager), or `rbw` CLI to access logins, fields, secrets, and attachments.
 
 | Function | Signature | Description |
 | --- | --- | --- |
 | `bitwarden` | `bitwarden "item" "$ITEMID"` | Returns parsed item JSON object |
 | `bitwardenFields` | `bitwardenFields "item" "$ITEMID"` | Returns map of custom fields indexed by name |
 | `bitwardenAttachment` | `bitwardenAttachment "$FILENAME" "$ITEMID"` | Returns raw attachment content as string |
+| `bitwardenAttachmentByRef` | `bitwardenAttachmentByRef "$FILENAME" "$ARGS..."` | Resolves item ID via `bw get` and returns attachment |
+| `bitwardenSecrets` | `bitwardenSecrets "$SECRET_ID" ["$ACCESS_TOKEN"]` | Returns parsed `bws secret get` JSON object |
+| `rbw` | `rbw "$NAME" ["$ARGS..."]` | Returns parsed `rbw get --raw` JSON object |
+| `rbwFields` | `rbwFields "$NAME" ["$ARGS..."]` | Returns `rbw` custom `fields` map indexed by name |
 
 ```gotmpl
 {{ (bitwarden "item" "$ITEMID").login.password }}
 {{ (bitwardenFields "item" "$ITEMID").token.value }}
 {{- bitwardenAttachment "$FILENAME" "$ITEMID" -}}
+{{- bitwardenAttachmentByRef "id_rsa" "item" "example.com" -}}
+{{ (bitwardenSecrets "$SECRET_ID").value }}
+{{ (rbw "test-entry" "--folder" "my-folder").data.password }}
+{{ (rbwFields "item").name.value }}
 ```
 
 ### Bitwarden session management

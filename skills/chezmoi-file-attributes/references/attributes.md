@@ -27,7 +27,7 @@ Attribute prefixes can be modified by renaming files in the source state or usin
 | `before_` | Run script before updating destination files |
 | `after_` | Run script after updating destination files |
 | `once_` | Run script only if contents have not been executed before |
-| `onchange_` | Run script only when script content changes |
+| `onchange_` | Run script only when content changes and has not succeeded for this filename |
 | `run_` | Treat contents as an executable script to run during apply |
 
 ## Suffixes

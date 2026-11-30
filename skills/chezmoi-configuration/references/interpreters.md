@@ -30,5 +30,5 @@ Default interpreter mappings supported natively:
 - `.nu` — Nushell (`nu`)
 - `.pl` — Perl (`perl`)
 - `.py` — Python (`python3` or `python`)
-- `.ps1` — PowerShell (`pwsh` or `powershell`)
+- `.ps1` — PowerShell (`pwsh -NoLogo -File`, falling back to `powershell` on Windows)
 - `.rb` — Ruby (`ruby`)

@@ -7,7 +7,7 @@ Format `$FORMAT` must be one of chezmoi's supported configuration file formats: 
 The file is evaluated as a template whether or not it has a `.tmpl` suffix.
 
 Entries in `.chezmoiexternal.$FORMAT` are keyed by target path relative to the declaring file.
-Files in `.chezmoiexternals/` subdirectories are read in lexical order alongside `.chezmoiexternal.$FORMAT` files.
+Files in `.chezmoiexternals/` are read in lexical order alongside `.chezmoiexternal.$FORMAT` files, but `.chezmoiexternals/` does not support externals for subdirectories inside it.
 
 ## Schema fields
 
@@ -20,7 +20,7 @@ Files in `.chezmoiexternals/` subdirectories are read in lexical order alongside
 | `encrypted` | bool | `false` | Whether payload is encrypted |
 | `exact` | bool | `false` | Add `exact_` attribute to extracted archive dirs |
 | `executable` | bool | `false` | Set executable permissions on target file |
-| `private` | bool | `false` | Set private permissions on target file |
+| `private` | bool | `false` | Set private permissions on target file or directory |
 | `readonly` | bool | `false` | Set read-only permissions on target file |
 | `format` | string | autodetect | Archive format (`tar`, `tar.gz`, `zip`, etc.) |
 | `path` | string | none | Relative path of file to extract |
@@ -52,7 +52,7 @@ Downloads a single remote file directly to destination path.
     refreshPeriod = "168h"
 ```
 
-Use `decompress` for compressed single files (`.gz`, `.bz2`).
+Use `decompress` for compressed single files (`.gz`, `.bz2`, `.xz`, `.zst`).
 For `.zip` or `.tar.gz` single files, use `archive-file`.
 
 ### `archive`
@@ -102,7 +102,7 @@ Clones a remote git repository or runs `git pull` when updating.
 
 Archive extraction processes `include` and `exclude` pattern rules in priority sequence:
 
-1. Archive members matching any `exclude` pattern are skipped.
+1. Archive members matching any `exclude` pattern are skipped (directories recursively).
 2. Archive members matching any `include` pattern are extracted.
 3. If only `include` patterns are defined, non-matching members are skipped.
 4. Otherwise, non-excluded members are extracted.
