@@ -12,6 +12,8 @@ Outputs full representation of computed target state, attributes, contents, and 
 | `-x`, `--exclude types` | Exclude target state entries of specific types |
 | `-i`, `--include types` | Include target state entries of specific types |
 | `--init` | Regenerate and reload config file before computing state |
+| `-P`, `--parent-dirs` | Include parent directories of targets in the output |
+| `-r`, `--recursive` | Recurse into subdirectories (enabled by default, disable with `--recursive=false`) |
 
 ## Examples
 

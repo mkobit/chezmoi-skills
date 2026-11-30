@@ -19,7 +19,7 @@ options = ["allow-external-password-cache"]
 
 ```toml
 [[textconv]]
-pattern = "*.plist"
+pattern = "**/*.plist"
 command = "plutil"
 args = ["-convert", "xml1", "-o", "-", "-"]
 ```

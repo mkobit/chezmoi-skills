@@ -32,6 +32,7 @@ Empty lines and lines beginning with `#` are ignored.
 ## `.chezmoiversion`
 
 The `.chezmoiversion` file specifies the minimum required chezmoi version needed to evaluate the source repository.
+It can appear anywhere in the source directory (not only the source state root) and is evaluated before any operation.
 If the installed chezmoi version is older than the version declared in `.chezmoiversion`, chezmoi aborts execution with an error.
 
 ```text

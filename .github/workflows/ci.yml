@@ -49,6 +49,75 @@ jobs:
       - name: Validate eval corpus
         run: bun run validate:evals
 
+  verify-plugin-install:
+    name: Verify plugin install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-bun
+
+      - name: Resolve CLI versions
+        id: cli-versions
+        run: |
+          claude_version="$(npm view @anthropic-ai/claude-code version)"
+          codex_version="$(npm view @openai/codex version)"
+          agy_version="$(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json | bun -e 'const data = JSON.parse(await Bun.stdin.text()); console.log(data.version ?? "");' || true)"
+          echo "claude=${claude_version}" >> "$GITHUB_OUTPUT"
+          echo "codex=${codex_version}" >> "$GITHUB_OUTPUT"
+          echo "agy=${agy_version}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Claude Code CLI
+        id: cache-claude
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.local/cli-cache/claude
+          key: ${{ runner.os }}-cli-claude-${{ steps.cli-versions.outputs.claude }}
+
+      - name: Install Claude Code CLI
+        if: steps.cache-claude.outputs.cache-hit != 'true'
+        run: npm install --no-save --prefix ~/.local/cli-cache/claude "@anthropic-ai/claude-code@${{ steps.cli-versions.outputs.claude }}"
+
+      - name: Cache Codex CLI
+        id: cache-codex
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.local/cli-cache/codex
+          key: ${{ runner.os }}-cli-codex-${{ steps.cli-versions.outputs.codex }}
+
+      - name: Install Codex CLI
+        if: steps.cache-codex.outputs.cache-hit != 'true'
+        run: npm install --no-save --prefix ~/.local/cli-cache/codex "@openai/codex@${{ steps.cli-versions.outputs.codex }}"
+
+      - name: Cache AGY CLI
+        id: cache-agy
+        if: steps.cli-versions.outputs.agy != ''
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.local/cli-cache/agy
+          key: ${{ runner.os }}-cli-agy-${{ steps.cli-versions.outputs.agy }}
+
+      - name: Install AGY CLI
+        if: steps.cli-versions.outputs.agy != '' && steps.cache-agy.outputs.cache-hit != 'true'
+        run: |
+          install_home="$(mktemp -d)"
+          trap 'rm -rf "$install_home"' EXIT
+          HOME="$install_home" curl -fsSL https://antigravity.google/cli/install.sh | HOME="$install_home" bash -s -- --dir ~/.local/cli-cache/agy
+
+      - name: Add cached CLIs to PATH
+        run: |
+          echo "$HOME/.local/cli-cache/claude/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/cli-cache/codex/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/cli-cache/agy" >> "$GITHUB_PATH"
+
+      - name: Verify plugin installation and skill discovery
+        run: bun run scripts/ci/verify-plugin-install.ts --allow-missing agy
+
   verify-lockfile:
     name: Verify actions lockfile
     runs-on: ubuntu-latest

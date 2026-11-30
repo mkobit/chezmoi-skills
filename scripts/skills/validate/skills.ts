@@ -8,6 +8,7 @@ import type { ValidationResult } from "./types";
 import { checkSingleSentencePerLine } from "./prose";
 import { checkInternalLinks } from "./links";
 import { checkCodeFences } from "./fences";
+import { checkCodeBlocks } from "./code-blocks";
 
 export const skillSchema = z.object({
   name: z.string().max(64, "name must be 64 characters or less"),
@@ -218,6 +219,17 @@ export const validateSkillDir = async (
       });
     } else {
       results.push({ valid: true, name: `${relPath} code fences` });
+    }
+
+    const codeBlockErrors = checkCodeBlocks(fileContent);
+    if (codeBlockErrors.length > 0) {
+      results.push({
+        valid: false,
+        name: `${relPath} code blocks`,
+        details: codeBlockErrors.join("; "),
+      });
+    } else {
+      results.push({ valid: true, name: `${relPath} code blocks` });
     }
 
     const { content: bodyContent } = matter(fileContent);

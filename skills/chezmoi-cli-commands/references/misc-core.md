@@ -15,9 +15,16 @@
 - [chezmoi ignored](https://www.chezmoi.io/reference/commands/ignored/): List ignored targets in the target directory.
 - [chezmoi secret](https://www.chezmoi.io/reference/commands/secret/): Run a secret manager command with chezmoi secret environment.
 - [chezmoi dump-config](https://www.chezmoi.io/reference/commands/dump-config/): Output configuration file settings to stdout.
+- [chezmoi cat-config](https://www.chezmoi.io/reference/commands/cat-config/): Print the configuration file.
 - [chezmoi edit-config](https://www.chezmoi.io/reference/commands/edit-config/): Edit configuration file in default editor.
 - [chezmoi edit-config-template](https://www.chezmoi.io/reference/commands/edit-config-template/): Edit configuration template file.
 - [chezmoi purge](https://www.chezmoi.io/reference/commands/purge/): Remove chezmoi source state and internal state.
+- [chezmoi docker](https://www.chezmoi.io/reference/commands/docker/) (`podman` alias): Install chezmoi, run `chezmoi init --apply`, and execute a shell in Docker/Podman containers (`exec` / `run`).
+- [chezmoi ssh](https://www.chezmoi.io/reference/commands/ssh/): SSH to a host, install chezmoi, run `chezmoi init --apply`, and execute a shell.
+- [chezmoi generate](https://www.chezmoi.io/reference/commands/generate/): Generate outputs (`git-commit-message`, `install.sh`, `install-init-shell.sh`).
+- [chezmoi push](https://www.chezmoi.io/reference/commands/push/): Run `git add`, `git commit`, and `git push` in the source directory.
+<!-- cspell:ignore unmanage -->
+- `chezmoi list`, `chezmoi manage`, `chezmoi unmanage`: Aliases for `managed`, `add`, and `forget`.
 - chezmoi verify: see [verify.md](verify.md).
 
 ## Flags

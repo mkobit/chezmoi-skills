@@ -85,6 +85,15 @@ command = ".local/share/chezmoi/.install-password-manager.sh"
 
 When using non-Git version control systems (such as Mercurial or Jujutsu), create an empty `.git` directory in the source location (`mkdir -p ~/.local/share/chezmoi/.git`) to bypass automatic Git clone behavior during initialization.
 
+### Migrating existing dotfiles
+
+Initialize an empty source repository with `chezmoi init`, then add existing files with `chezmoi add ~/.bashrc`.
+When migrating from a symlink-based dotfile manager, pass `--follow` so chezmoi tracks the target file contents instead of the symlink itself:
+
+```sh
+chezmoi add --follow ~/.bashrc
+```
+
 ### init flags
 
 See the flags table in [commands.md](commands.md).
