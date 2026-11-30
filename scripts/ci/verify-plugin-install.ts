@@ -42,7 +42,7 @@ const ClaudePluginListSchema = z.array(
   z.object({
     id: z.string(),
     enabled: z.boolean(),
-    installPath: z.string(),
+    installPath: z.string().optional(),
   }),
 );
 
@@ -295,9 +295,9 @@ function verifyClaude(
   const plugins = ClaudePluginListSchema.parse(JSON.parse(listOut.stdout));
   const plugin = plugins.find((p) => p.id === "chezmoi@chezmoi-skills");
 
-  if (!plugin || !plugin.enabled) {
+  if (!plugin || !plugin.enabled || !plugin.installPath) {
     throw new Error(
-      `claude plugin list missing enabled 'chezmoi@chezmoi-skills': ${listOut.stdout}`,
+      `claude plugin list missing enabled 'chezmoi@chezmoi-skills' with installPath: ${listOut.stdout}`,
     );
   }
 
