@@ -53,9 +53,10 @@ AGY and other Agent Skills consumers require their own documented discovery or p
 
 Run a read-only prompt in your agent host to confirm skill discovery without changing files:
 
-> Which `chezmoi` command shows pending changes without modifying the target directory, and what flags make it show a diff? Answer without running commands or editing files.
+> Which `chezmoi` commands list changed files and show what would change? Answer without running commands or editing files.
 
-Expected result: the agent loads [`chezmoi-cli-commands`](skills/chezmoi-cli-commands/) and identifies `chezmoi status` and `chezmoi diff` (or `chezmoi apply --dry-run --verbose`) without modifying files.
+The agent should load [`chezmoi-cli-commands`](skills/chezmoi-cli-commands/) and explain that `chezmoi status` lists changed files and `chezmoi diff` shows their changes.
+It can also name `chezmoi apply --dry-run --verbose` to preview an apply.
 
 If the host does not load the skill, check its discovery location:
 
