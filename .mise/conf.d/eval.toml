@@ -1,0 +1,15 @@
+[tasks."eval:live"]
+description = "Run live model-calling evals via codex or agy"
+run = "bun run eval:live"
+
+[tasks."eval:live:judge"]
+description = "Run post-hoc LLM-as-a-judge rubric grading"
+run = "bun run eval:live:judge"
+
+[tasks."eval:live:simulate"]
+description = "Run multi-turn simulated user evaluations"
+run = "bun run eval:live:simulate"
+
+[tasks."eval:live:generate"]
+description = "Generate synthetic edge-case eval candidates"
+run = "bun run eval:live:generate"

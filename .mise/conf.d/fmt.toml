@@ -1,0 +1,7 @@
+[tasks.fmt]
+description = "Format files with bun fmt"
+run = "bun run fmt"
+
+[tasks."fmt:check"]
+description = "Check file formatting with bun fmt"
+run = "bun run fmt:check"
