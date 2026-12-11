@@ -31,5 +31,4 @@ chezmoi init --prompt                                 # rerun configuration prom
 ## Related skills
 
 - Consult `chezmoi-secrets-management` for `encryption` (`age` or `gpg`) setup.
-- Consult `chezmoi-machine-config` for machine-specific configuration templates (`.chezmoi.$FORMAT.tmpl`).
-- Consult `chezmoi-templating` for templated configuration file syntax and readability.
+- For `.chezmoi.$FORMAT.tmpl`, use this skill for config generation and prompts; use `chezmoi-machine-config` for machine-dependent data or branching, and `chezmoi-templating` for Go template syntax.
