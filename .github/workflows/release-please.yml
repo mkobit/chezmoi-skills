@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '15 0 * * *'
   workflow_dispatch:
     inputs:
       release-candidate:
@@ -28,27 +30,6 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - name: Open a CalVer release PR
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          CANDIDATE: ${{ inputs.release-candidate }}
-        run: |
-          set -euo pipefail
-          version=$(date -u +'%Y.%-m.%-d')
-          if [[ -n "$CANDIDATE" ]]; then
-            if [[ ! "$CANDIDATE" =~ ^[1-9][0-9]*$ ]]; then
-              printf 'Use a positive integer for the release candidate number.\n' >&2
-              exit 1
-            fi
-            version+="-rc.$CANDIDATE"
-          fi
-          token_file=$(mktemp)
-          trap 'rm -f "$token_file"' EXIT
-          printf '%s' "$GH_TOKEN" > "$token_file"
-          npx --yes release-please@17.11.2 release-pr --token "$token_file" \
-            --repo-url "$GITHUB_REPOSITORY" --target-branch main --release-as "$version"
-
       - name: Check the release version on main
         if: github.event_name == 'push'
         id: release-version
@@ -61,12 +42,37 @@ jobs:
           if [[ "$manifest_changed" != "true" ]]; then
             exit 0
           fi
+          printf 'manifest_changed=true\n' >> "$GITHUB_OUTPUT"
           version=$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=$GITHUB_SHA" \
             --jq .content | base64 -d | jq -er '.["."]')
           if [[ "$version" =~ ^[1-9][0-9]{3}\.[1-9][0-9]?\.[1-9][0-9]?(-rc\.[1-9][0-9]*)?$ ]] \
             && ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
             printf 'publish=true\n' >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Open a CalVer release PR
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          CANDIDATE: ${{ inputs.release-candidate }}
+        run: |
+          set -euo pipefail
+          version=$(date -u +'%Y.%-m.%-d')
+          if [[ -n "$CANDIDATE" ]]; then
+            if [[ ! "$CANDIDATE" =~ ^[1-9][0-9]*$ ]]; then
+              printf 'Use a positive integer for the release candidate number.\n' >&2
+              exit 1
+            fi
+            version+="-rc.$CANDIDATE"
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
+            printf 'Stable tag %s already exists; waiting for the next UTC-day catch-up.\n' "$version"
+            exit 0
+          fi
+          token_file=$(mktemp)
+          trap 'rm -f "$token_file"' EXIT
+          printf '%s' "$GH_TOKEN" > "$token_file"
+          npx --yes release-please@17.11.2 release-pr --token "$token_file" \
+            --repo-url "$GITHUB_REPOSITORY" --target-branch main --release-as "$version"
 
       - name: Publish the merged release
         if: steps.release-version.outputs.publish == 'true'
@@ -80,7 +86,7 @@ jobs:
           skip-github-pull-request: true
 
       - id: open-release-pr
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
         name: Check for open release PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}

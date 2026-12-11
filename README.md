@@ -110,9 +110,9 @@ Use `feat` or `fix` for skill-content changes that should produce a release, and
 
 Open a pull request against `main`, wait for required checks, and merge through the pull-request workflow.
 
-Run the **Release Please** workflow to open a release pull request for the UTC date.
+A push to `main` runs **Release Please** to open a release pull request for the UTC date; manifest-changing pushes publish the merged release. A daily UTC run catches up pending changes on the next UTC day if that day’s stable tag already exists. Release Please decides whether commits qualify for a candidate.
 The release version and tag use CalVer in `YYYY.M.D` format, for example `2026.11.5`.
-Use `-rc.N` for a release candidate, for example `2026.11.5-rc.1`.
+Run the workflow manually with `-rc.N` for a release candidate, for example `2026.11.5-rc.1`.
 The tag has no `v` prefix and the month and day have no leading zeroes.
 
 Release Please updates the manifests and creates a GitHub release when the release pull request merges.
