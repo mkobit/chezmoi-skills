@@ -110,12 +110,11 @@ Use `feat` or `fix` for skill-content changes that should produce a release, and
 
 Open a pull request against `main`, wait for required checks, and merge through the pull-request workflow.
 
-Run the **Release Please** workflow to open a release pull request for the UTC date.
-The release version and tag use CalVer in `YYYY.M.D` format, for example `2026.11.5`.
-Use `-rc.N` for a release candidate, for example `2026.11.5-rc.1`.
-The tag has no `v` prefix and the month and day have no leading zeroes.
+A push to `main` runs **Release Please** to open or update the rolling release pull request for the UTC date; manifest-changing pushes publish the merged release. Release Please decides whether commits qualify for a candidate.
+Stable tags use `YYYY.MMDD.N`, with a month/day concatenation that has no leading zero before the month and a sequence starting at `1` (for example, `2026.1211.1` or `2026.105.1`). The sequence increments after each stable tag on the same UTC date, and an open rolling release pull request keeps its sequence.
+Run the workflow manually with a release-candidate number to create `-rc.N`, or choose `dev` to publish a GitHub prerelease from the dispatched main commit as `YYYY.MMDD.N-dev.g<full-sha>`. Repeating the dev dispatch for the same commit reuses its tag.
 
-Release Please updates the manifests and creates a GitHub release when the release pull request merges.
+The tag has no `v` prefix. Release Please updates the manifests and creates a GitHub release when the release pull request merges. Legacy manifest-changing pushes can still publish the version recorded in `.release-please-manifest.json`.
 Use the [GitHub release list](https://github.com/mkobit/chezmoi-skills/releases) to find releases in order.
 
 ## License
