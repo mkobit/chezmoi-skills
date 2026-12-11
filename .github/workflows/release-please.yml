@@ -8,6 +8,14 @@ on:
     - cron: "15 0 * * *"
   workflow_dispatch:
     inputs:
+      release-mode:
+        description: Release type.
+        type: choice
+        options:
+          - stable
+          - dev
+        default: stable
+        required: true
       release-candidate:
         description: Release candidate number. Leave empty for a stable release.
         type: string
@@ -30,6 +38,34 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - name: Publish a main SHA prerelease
+        if: github.event_name == 'workflow_dispatch' && inputs.release-mode == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA")
+          sha=$(jq -er '.sha' <<<"$commit")
+          committer_date=$(jq -er '.commit.committer.date' <<<"$commit")
+          date_key=$(date -u -d "$committer_date" +'%Y.%-m%d')
+          tag="${date_key}.1-dev.g${sha}"
+          api_error=$(mktemp)
+          trap 'rm -f "$api_error"' EXIT
+          if ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>"$api_error"); then
+            target=$(jq -er '.object.sha' <<<"$ref")
+            if [[ "$target" != "$sha" ]]; then
+              printf 'Existing tag %s targets %s, expected %s.\n' "$tag" "$target" "$sha" >&2
+              exit 1
+            fi
+            gh release view "$tag" >/dev/null
+            exit 0
+          elif ! grep -Eq 'HTTP 404(:|$)' "$api_error"; then
+            cat "$api_error" >&2
+            exit 1
+          fi
+          gh release create "$tag" --target "$sha" --prerelease --title "$tag" --notes "Development prerelease from main commit $sha."
+
       - name: Check the release version on main
         if: github.event_name == 'push'
         id: release-version
@@ -45,26 +81,47 @@ jobs:
           printf 'manifest_changed=true\n' >> "$GITHUB_OUTPUT"
           version=$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=$GITHUB_SHA" \
             --jq .content | base64 -d | jq -er '.["."]')
-          if [[ "$version" =~ ^[1-9][0-9]{3}\.[1-9][0-9]?\.[1-9][0-9]?(-rc\.[1-9][0-9]*)?$ ]] \
-            && ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
-            printf 'publish=true\n' >> "$GITHUB_OUTPUT"
+          if [[ "$version" =~ ^[1-9][0-9]{3}\.[1-9][0-9]{0,3}\.[1-9][0-9]*(-rc\.[1-9][0-9]*)?$ ]]; then
+            api_error=$(mktemp)
+            trap 'rm -f "$api_error"' EXIT
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>"$api_error"; then
+              exit 0
+            elif grep -Eq 'HTTP 404(:|$)' "$api_error"; then
+              printf 'publish=true\n' >> "$GITHUB_OUTPUT"
+            else
+              cat "$api_error" >&2
+              exit 1
+            fi
           fi
 
       - name: Open a CalVer release PR
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
+        if: (github.event_name == 'workflow_dispatch' && inputs.release-mode != 'dev') || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           CANDIDATE: ${{ inputs.release-candidate }}
         run: |
           set -euo pipefail
-          version=$(date -u +'%Y.%-m.%-d')
+          date_key=$(date -u +'%Y.%-m%d')
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$date_key.")
+          max_seq=$(jq -r --arg prefix "refs/tags/$date_key." '
+            [ .[]?.ref | select(startswith($prefix)) | ltrimstr($prefix)
+              | select(test("^[1-9][0-9]*$")) | tonumber ] | max // 0' <<<"$refs")
+          open_pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head release-please--branches--main --json number,title --jq '.[0] // empty')
+          stable_tag=$(jq -r --arg prefix "chore: release $date_key." '
+            select(.title | startswith($prefix)) | .title | ltrimstr($prefix)
+            | select(test("^[1-9][0-9]*$"))' <<<"$open_pr")
+          if [[ -n "$stable_tag" ]] && ! jq -e --arg ref "refs/tags/$date_key.$stable_tag" '[.[]?.ref] | index($ref) != null' <<<"$refs" >/dev/null; then
+            version="$date_key.$stable_tag"
+          else
+            version="$date_key.$((max_seq + 1))"
+          fi
           if [[ -n "$CANDIDATE" ]]; then
             if [[ ! "$CANDIDATE" =~ ^[1-9][0-9]*$ ]]; then
               printf 'Use a positive integer for the release candidate number.\n' >&2
               exit 1
             fi
             version+="-rc.$CANDIDATE"
-          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
+          elif jq -e --arg ref "refs/tags/$version" '[.[]?.ref] | index($ref) != null' <<<"$refs" >/dev/null; then
             printf 'Stable tag %s already exists; waiting for the next UTC-day catch-up.\n' "$version"
             exit 0
           fi
@@ -86,7 +143,7 @@ jobs:
           skip-github-pull-request: true
 
       - id: open-release-pr
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
+        if: (github.event_name == 'workflow_dispatch' && inputs.release-mode != 'dev') || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
         name: Check for open release PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
