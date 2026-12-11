@@ -1,0 +1,3 @@
+[tasks.typecheck]
+description = "Typecheck TypeScript files with bun check"
+run = "bun run typecheck"

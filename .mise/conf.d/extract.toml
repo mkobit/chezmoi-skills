@@ -1,0 +1,3 @@
+[tasks."extract:evals"]
+description = "Extract eval cases from session transcripts"
+run = "bun run extract:evals"

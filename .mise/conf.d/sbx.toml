@@ -1,0 +1,7 @@
+[tasks."sbx:validate"]
+description = "Validate sbx kit"
+run = "sbx kit validate .sbx/kit"
+
+[tasks."sbx:plan"]
+description = "Plan sbx environments"
+run = "sbx env plan .sbx/sbxenv.yaml && sbx env plan .sbx/sbxenv.agy.yaml && sbx env plan .sbx/sbxenv.claude.yaml"

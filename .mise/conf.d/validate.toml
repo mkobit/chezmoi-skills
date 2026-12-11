@@ -1,0 +1,11 @@
+[tasks.validate]
+description = "Validate skills schema and Claude plugin configurations"
+run = "bun run validate"
+
+[tasks."validate:evals"]
+description = "Validate eval corpus JSON files against the schema (offline)"
+run = "bun run validate:evals"
+
+[tasks."validate:contracts"]
+description = "Run static corpus-to-skill contract checks (offline)"
+run = "bun run validate:contracts"

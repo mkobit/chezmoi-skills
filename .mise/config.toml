@@ -1,0 +1,8 @@
+[tools]
+bun = "1.4.5"
+chezmoi = "2.72.0"
+"github:gastownhall/beads" = "1.3.2"
+
+[settings]
+locked = true
+http_retries = 5
