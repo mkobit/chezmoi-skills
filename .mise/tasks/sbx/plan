@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Plan sbx environments"
+
+sbx env plan .sbx/sbxenv.yaml &&
+  sbx env plan .sbx/sbxenv.agy.yaml &&
+  sbx env plan .sbx/sbxenv.claude.yaml
