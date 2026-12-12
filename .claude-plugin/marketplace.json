@@ -11,7 +11,7 @@
       "name": "chezmoi",
       "source": "./",
       "description": "Agent skills for managing dotfiles with chezmoi.",
-      "version": "0.0.1",
+      "version": "2026.1212.1",
       "skills": "./skills"
     }
   ]

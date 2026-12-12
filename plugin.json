@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "chezmoi",
-  "version": "0.0.1",
+  "version": "2026.1212.1",
   "description": "Agent skills for managing dotfiles with chezmoi.",
   "author": {
     "name": "Mike Kobit",
@@ -11,5 +11,9 @@
   "repository": "https://github.com/mkobit/chezmoi-skills",
   "license": "MIT",
   "logo": "assets/logo.svg",
-  "keywords": ["chezmoi", "dotfiles", "homedir"]
+  "keywords": [
+    "chezmoi",
+    "dotfiles",
+    "homedir"
+  ]
 }
