@@ -10,9 +10,5 @@
   "repository": "https://github.com/mkobit/chezmoi-skills",
   "license": "MIT",
   "icon": "assets/logo.svg",
-  "keywords": [
-    "chezmoi",
-    "dotfiles",
-    "homedir"
-  ]
+  "keywords": ["chezmoi", "dotfiles", "homedir"]
 }
