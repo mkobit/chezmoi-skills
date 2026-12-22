@@ -13,6 +13,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'googleapis/release-please-action@v5.0.0'
         - 'jdx/mise-action@v5.2.9'
+    '.github/workflows/sbx-validation.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'jdx/mise-action@v5.2.9'
     '.github/workflows/semantic-pr.yml':
         - 'amannn/action-semantic-pull-request@v6.1.2'
 dependencies:

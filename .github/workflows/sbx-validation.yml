@@ -1,0 +1,61 @@
+name: Docker Sandbox validation
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".sbx/**"
+      - ".mise/config.toml"
+      - ".mise/mise.lock"
+      - ".mise/config.sbx.toml"
+      - ".mise/mise.sbx.lock"
+      - ".mise/conf.d/**"
+      - ".mise/tasks/sbx/**"
+      - ".github/workflows/sbx-validation.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".sbx/**"
+      - ".mise/config.toml"
+      - ".mise/mise.lock"
+      - ".mise/config.sbx.toml"
+      - ".mise/mise.sbx.lock"
+      - ".mise/conf.d/**"
+      - ".mise/tasks/sbx/**"
+      - ".github/workflows/sbx-validation.yml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Validate Docker Sandbox environments
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      MISE_ENV: sbx
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.2.9
+        with:
+          version: "2026.11.15"
+          install: true
+          github_token: ${{ github.token }}
+
+      - name: Start sbx daemon
+        run: sbx daemon start -d
+
+      - name: Validate sbx kit
+        run: mise run sbx:validate
+
+      - name: Plan sbx environments
+        run: mise run sbx:plan
