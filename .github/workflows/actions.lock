@@ -8,8 +8,6 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
         - 'jdx/mise-action@v5.2.9'
-    '.github/workflows/refresh-actions-lock.yml':
-        - 'actions/checkout@v7.0.1'
     '.github/workflows/release-please.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
