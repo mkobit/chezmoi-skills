@@ -11,20 +11,19 @@
     "eval:live:judge": "bun run scripts/evals/cli.ts judge",
     "eval:live:simulate": "bun run scripts/evals/cli.ts simulate",
     "eval:live:generate": "bun run scripts/evals/cli.ts generate",
-    "lint:md": "markdownlint-cli2",
+    "lint:md": "bun lint --no-script \"**/*.md\"",
     "lint:spelling": "bun run --bun node_modules/cspell/bin.mjs \"**/*.md\"",
     "fmt": "bun fmt",
     "fmt:check": "bun fmt --check",
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4",
+    "@eslint/json": "2.1.2",
+    "@eslint/markdown": "9.0.0",
+    "@types/bun": "1.5.0",
     "commander": "15.1.0",
-    "cspell": "10.5.1",
+    "cspell": "10.7.0",
     "gpt-tokenizer": "4.1.2",
-    "gray-matter": "4.0.3",
-    "markdownlint-cli2": "0.24.1",
-    "yaml": "2.9.1",
     "zod": "4.6.7"
   }
 }

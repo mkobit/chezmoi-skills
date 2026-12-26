@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { readdir, readFile, stat } from "fs/promises";
 import { join } from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "./frontmatter";
 import { z } from "zod";
 import { resolvePluginSkillsDir } from "./skills";
 import type { ValidationResult } from "./types";
@@ -338,7 +338,7 @@ export const validateMarketplaceSkillParity = async (
             continue;
           }
 
-          const { data } = matter(await readFile(skillPath, "utf-8"));
+          const { data } = parseFrontmatter(await readFile(skillPath, "utf-8"));
           if (typeof data.name !== "string" || data.name.length === 0) {
             failures.push(
               `SKILL.md frontmatter name is missing for directory: ${directory}`,

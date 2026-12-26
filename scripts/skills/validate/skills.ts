@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { readdir, readFile, stat } from "fs/promises";
 import { join, resolve } from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "./frontmatter";
 import { z } from "zod";
 import { encode } from "gpt-tokenizer";
 import type { ValidationResult } from "./types";
@@ -123,7 +123,7 @@ export const validateSkillDir = async (
     return [{ valid: false, name: dir, details: String(contentResult) }];
   }
 
-  const { data } = matter(contentResult);
+  const { data } = parseFrontmatter(contentResult);
   const parsed = skillSchema.safeParse(data);
 
   if (!parsed.success) {
@@ -232,12 +232,14 @@ export const validateSkillDir = async (
       results.push({ valid: true, name: `${relPath} code blocks` });
     }
 
-    const { content: bodyContent } = matter(fileContent);
+    const { content: bodyContent } = parseFrontmatter(fileContent);
     const bodyTokens = encode(bodyContent).length;
     const isSkillMd = file.endsWith("SKILL.md");
 
     if (isSkillMd) {
-      const descTokens = encode(data.description || "").length;
+      const description =
+        typeof data.description === "string" ? data.description : "";
+      const descTokens = encode(description).length;
       if (descTokens > 100) {
         results.push({
           valid: false,

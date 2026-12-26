@@ -1,4 +1,3 @@
-import yaml from "yaml";
 import { extractCodeBlocks, type CodeBlock } from "./fences";
 
 const GO_TEMPLATE_RE = /\{\{[\s\S]*?\}\}/;
@@ -21,7 +20,7 @@ const validateTomlBlock = (block: CodeBlock): string | null => {
 
 const validateYamlBlock = (block: CodeBlock): string | null => {
   try {
-    yaml.parse(block.content);
+    Bun.YAML.parse(block.content);
     return null;
   } catch (error) {
     return `Line ${block.startLine}: Invalid ${block.language} block: ${formatError(error)}`;

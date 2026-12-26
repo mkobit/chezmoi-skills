@@ -1,13 +1,13 @@
 import { existsSync } from "fs";
 import { readdir, readFile, stat } from "fs/promises";
 import { join } from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "./frontmatter";
 import { encode } from "gpt-tokenizer";
 import type { SkillTokenStats } from "./types";
 import { getMarkdownFiles, getSkillsDirectories } from "./skills";
 
 export const countTokens = (text: string): number => {
-  const { content } = matter(text);
+  const { content } = parseFrontmatter(text);
   return encode(content).length;
 };
 

@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "./frontmatter";
 import { getSkillsDirectories } from "./skills";
 import type { ValidationResult } from "./types";
 
@@ -172,7 +172,7 @@ const loadSkillRoutingEntries = async (
       const content = await readFile(skillMdPath, "utf-8").catch(() => null);
       if (!content) continue;
 
-      const { data } = matter(content);
+      const { data } = parseFrontmatter(content);
       if (
         typeof data.name === "string" &&
         typeof data.description === "string"
