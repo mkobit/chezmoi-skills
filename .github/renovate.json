@@ -1,7 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "enabledManagers": ["bun", "mise", "dockerfile"],
-  "includePaths": ["package.json", "bun.lock", ".mise/**", ".github/renovate.Dockerfile"],
+  "includePaths": [
+    "package.json",
+    "bun.lock",
+    ".mise/**",
+    ".github/renovate.Dockerfile"
+  ],
   "automerge": false,
   "platformAutomerge": true,
   "dependencyDashboard": {
