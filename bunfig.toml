@@ -8,3 +8,7 @@ ignorePatterns = [
   "**/eval_results/**",
   "**/.worktrees/**",
 ]
+
+# 21 days, the same cooldown as .github/renovate.json. This also covers indirect dependencies.
+[install]
+minimumReleaseAge = 1814400

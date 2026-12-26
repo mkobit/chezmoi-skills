@@ -1,4 +1,6 @@
 version: 2
+# Renovate updates Bun packages and mise tools (.github/renovate.json).
+# Dependabot keeps GitHub Actions because the Renovate App has no workflows write.
 updates:
   - package-ecosystem: "github-actions"
     # "/" covers only .github/workflows and a root action.yml, not composite actions.
@@ -16,25 +18,3 @@ updates:
       actions-dependencies:
         patterns:
           - "*"
-  - package-ecosystem: "bun"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 21
-    commit-message:
-      prefix: "build"
-      prefix-development: "build"
-      include: "scope"
-    # Major updates are not grouped, so each one gets its own pull request.
-    groups:
-      bun-production-minor-patch:
-        dependency-type: "production"
-        update-types:
-          - "minor"
-          - "patch"
-      bun-development-minor-patch:
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
