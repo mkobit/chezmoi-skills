@@ -1,11 +1,17 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # "/" covers only .github/workflows and a root action.yml, not composite actions.
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "quarterly"
     cooldown:
-      default-days: 14
+      default-days: 21
+    commit-message:
+      prefix: "ci"
+      include: "scope"
     groups:
       actions-dependencies:
         patterns:
@@ -15,8 +21,20 @@ updates:
     schedule:
       interval: "quarterly"
     cooldown:
-      default-days: 14
+      default-days: 21
+    commit-message:
+      prefix: "build"
+      prefix-development: "build"
+      include: "scope"
+    # Major updates are not grouped, so each one gets its own pull request.
     groups:
-      bun-dependencies:
-        patterns:
-          - "*"
+      bun-production-minor-patch:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      bun-development-minor-patch:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
