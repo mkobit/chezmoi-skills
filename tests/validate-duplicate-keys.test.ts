@@ -77,11 +77,86 @@ describe("findYamlDuplicateKeys", () => {
     expect(flowErrors[0]).toContain("Map keys must be unique");
   });
 
-  it("ignores key-like lines inside block scalars", () => {
+  it("ignores key-like lines inside block scalars and still checks sibling keys", () => {
     const errors = findYamlDuplicateKeys(
-      "steps:\n  - run: |\n      a: 1\n      a: 2\n",
+      "steps:\n  - run: |\n      a: 1\n      a: 2\n  - run: >-\n      b: 1\n      b: 2\n  - run: |+\n      c: 1\n      c: 2\n",
     );
     expect(errors).toEqual([]);
+
+    expect(
+      findYamlDuplicateKeys(
+        "steps:\n  - run: |\n      echo hi\n    name: after-scalar\n",
+      ),
+    ).toEqual([]);
+
+    expect(
+      findYamlDuplicateKeys(
+        "steps:\n  - run: |\n      echo hi\n    run: duplicate\n",
+      ),
+    ).toEqual(['Map keys must be unique: duplicate key "run" at line 4']);
+  });
+
+  it("detects duplicate keys in nested block mappings", () => {
+    const errors = findYamlDuplicateKeys(
+      "outer:\n  a: 1\n  b: 2\n  a: 3\nother:\n  a: 4\n",
+    );
+    expect(errors.length).toBe(1);
+    expect(errors[0]).toContain('duplicate key "a" at line 4');
+  });
+
+  it("handles nested flow mappings and flow sequences", () => {
+    expect(
+      findYamlDuplicateKeys("obj: { a: 1, nested: { x: 1, x: 2 } }\n"),
+    ).toEqual(['Map keys must be unique: duplicate key "x" at line 1']);
+    expect(findYamlDuplicateKeys("items: [{ id: 1 }, { id: 2 }]\n")).toEqual(
+      [],
+    );
+    expect(
+      findYamlDuplicateKeys(
+        'obj: {\n  a: 1,\n  # a: 2\n  b: "http://example.com:8080",\n  a: 3\n}\n',
+      ),
+    ).toEqual(['Map keys must be unique: duplicate key "a" at line 5']);
+  });
+
+  it("scopes sequence items independently while catching duplicates inside an item", () => {
+    expect(
+      findYamlDuplicateKeys(
+        "steps:\n  - name: first\n    run: echo 1\n  - name: second\n    run: echo 2\n",
+      ),
+    ).toEqual([]);
+    expect(
+      findYamlDuplicateKeys("steps:\n  - name: first\n    name: duplicate\n"),
+    ).toEqual(['Map keys must be unique: duplicate key "name" at line 3']);
+  });
+
+  it("resets scope across multi-document streams", () => {
+    expect(findYamlDuplicateKeys("a: 1\n---\na: 2\n...\n---\na: 3\n")).toEqual(
+      [],
+    );
+    expect(findYamlDuplicateKeys("a: 1\n---\nb: 1\nb: 2\n")).toEqual([
+      'Map keys must be unique: duplicate key "b" at line 4',
+    ]);
+  });
+
+  it("normalizes quoted keys and ignores colons inside quotes", () => {
+    expect(findYamlDuplicateKeys('a: 1\n"a": 2\n')).toEqual([
+      'Map keys must be unique: duplicate key "a" at line 2',
+    ]);
+    expect(findYamlDuplicateKeys("'a': 1\na: 2\n")).toEqual([
+      'Map keys must be unique: duplicate key "a" at line 2',
+    ]);
+    expect(
+      findYamlDuplicateKeys(
+        "url: \"https://example.com:8080\"\nother: 'x: y'\n",
+      ),
+    ).toEqual([]);
+  });
+
+  it("ignores comments outside quotes and reports YAML syntax errors", () => {
+    expect(findYamlDuplicateKeys("a: 1 # a: 2\n# a: 3\nb: 2\n")).toEqual([]);
+    const syntaxErrors = findYamlDuplicateKeys("a: [unclosed\n");
+    expect(syntaxErrors.length).toBe(1);
+    expect(syntaxErrors[0]).toContain("Invalid YAML:");
   });
 });
 
@@ -90,7 +165,7 @@ describe("validateDuplicateKeys", () => {
     const files = listConfigFiles(".");
     expect(files).toContain(".github/workflows/ci.yml");
     expect(files).toContain(".sbx/sbxenv.yaml");
-    expect(files).toContain(".markdownlint-cli2.jsonc");
+    expect(files).toContain("tsconfig.json");
     expect(files).toContain("package.json");
   });
 

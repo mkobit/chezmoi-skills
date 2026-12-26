@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "./frontmatter";
 import type { ValidationResult } from "./types";
 import { getSkillsDirectories } from "./skills";
 
@@ -22,8 +22,8 @@ export const validateContractCoverage = async (
       if (existsSync(skillMdPath)) {
         const content = await readFile(skillMdPath, "utf-8").catch(() => null);
         if (content) {
-          const { data } = matter(content);
-          if (data.name) {
+          const { data } = parseFrontmatter(content);
+          if (typeof data.name === "string" && data.name.length > 0) {
             knownSkillNames.add(data.name);
           }
         }

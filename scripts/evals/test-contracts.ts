@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { join, relative } from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "../skills/validate/frontmatter.ts";
 import { Command } from "commander";
 import {
   AnswerQualitySchema,
@@ -146,7 +146,7 @@ export const loadSkillSources = async (
     if (!existsSync(entrypoint)) continue;
 
     const entrypointContent = await readFile(entrypoint, "utf-8");
-    const { data } = matter(entrypointContent);
+    const { data } = parseFrontmatter(entrypointContent);
     if (typeof data.name !== "string" || typeof data.description !== "string")
       continue;
 

@@ -114,7 +114,7 @@ const runSyncCommand = (
       env: process.env,
     });
     return {
-      exitCode: proc.exitCode,
+      exitCode: proc.exitCode ?? 1,
       stdout: new TextDecoder().decode(proc.stdout),
       stderr: new TextDecoder().decode(proc.stderr),
     };
