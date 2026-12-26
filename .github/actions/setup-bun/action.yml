@@ -3,7 +3,7 @@ runs:
   using: "composite"
   steps:
     - name: Setup mise and Bun
-      uses: jdx/mise-action@v5.2.9
+      uses: jdx/mise-action@v5.5.0
       with:
         install: true
         github_token: ${{ github.token }}
