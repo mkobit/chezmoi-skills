@@ -1,0 +1,64 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["bun", "mise", "dockerfile"],
+  "includePaths": ["package.json", "bun.lock", ".mise/**", ".github/renovate.Dockerfile"],
+  "automerge": false,
+  "platformAutomerge": true,
+  "dependencyDashboard": {
+    "enabled": false
+  },
+  "semanticCommits": "enabled",
+  "semanticCommitType": "build",
+  "minimumReleaseAge": "21 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
+  "prHourlyLimit": 0,
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "description": "All packages are development tools that the required checks run, so 0.x minor updates can also merge.",
+      "matchManagers": ["bun"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "bun dependencies",
+      "automerge": true
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDepNames": ["bun", "chezmoi"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "mise tools",
+      "automerge": true
+    },
+    {
+      "description": "A minor update can need a database upgrade on each machine, so only patch updates merge automatically.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["github:gastownhall/beads"],
+      "extractVersion": "^v(?<version>.+)$",
+      "separateMinorPatch": true
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDepNames": ["github:gastownhall/beads"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
+      "description": "SBX releases change fast and it is the sandbox boundary: short cooldown, manual merge.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["github:docker/sbx-releases"],
+      "extractVersion": "^v(?<version>.+)$",
+      "minimumReleaseAge": "2 days",
+      "schedule": ["at any time"]
+    },
+    {
+      "description": "This image gets the App token, so a person merges it. ghcr.io gives no release timestamps, so the cooldown cannot apply.",
+      "matchManagers": ["dockerfile"],
+      "groupName": "renovate runner",
+      "semanticCommitType": "ci",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "schedule": ["* * 1 * *"]
+    }
+  ]
+}
