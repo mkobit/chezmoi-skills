@@ -64,7 +64,7 @@ jobs:
             fi
             gh release view "$tag" >/dev/null
             exit 0
-          elif ! grep -Eq 'HTTP 404(:|$)' "$api_error"; then
+          elif ! grep -Eq 'HTTP 404([:)]|$)' "$api_error"; then
             cat "$api_error" >&2
             exit 1
           fi
@@ -90,7 +90,7 @@ jobs:
             trap 'rm -f "$api_error"' EXIT
             if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>"$api_error"; then
               exit 0
-            elif grep -Eq 'HTTP 404(:|$)' "$api_error"; then
+            elif grep -Eq 'HTTP 404([:)]|$)' "$api_error"; then
               printf 'publish=true\n' >> "$GITHUB_OUTPUT"
             else
               cat "$api_error" >&2
@@ -113,13 +113,17 @@ jobs:
             [ .[]?.ref | select(startswith($prefix)) | ltrimstr($prefix)
               | select(test("^[1-9][0-9]*$")) | tonumber ] | max // 0' <<<"$refs")
           open_pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head release-please--branches--main --json number,title --jq '.[0] // empty')
-          stable_tag=$(jq -r --arg prefix "chore: release $date_key." '
-            select(.title | startswith($prefix)) | .title | ltrimstr($prefix)
-            | select(test("^[1-9][0-9]*$"))' <<<"$open_pr")
-          if [[ -n "$stable_tag" ]] && ! jq -e --arg ref "refs/tags/$date_key.$stable_tag" '[.[]?.ref] | index($ref) != null' <<<"$refs" >/dev/null; then
-            version="$date_key.$stable_tag"
-          else
-            version="$date_key.$((max_seq + 1))"
+          open_version=$(jq -r '.title | capture("^chore: release (?<version>[1-9][0-9]{3}\\.[1-9][0-9]{0,3}\\.[1-9][0-9]*)$").version' <<<"$open_pr")
+          version="$date_key.$((max_seq + 1))"
+          if [[ -n "$open_version" && ( "$open_version" == "$date_key."* || -z "$CANDIDATE" ) ]]; then
+            # Stable retries keep the open PR version even after UTC midnight.
+            open_refs=$refs
+            if [[ "$open_version" != "$date_key."* ]]; then
+              open_refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$open_version")
+            fi
+            if jq -e --arg ref "refs/tags/$open_version" 'all(.[]?; .ref != $ref)' <<<"$open_refs" >/dev/null; then
+              version="$open_version"
+            fi
           fi
           if [[ -n "$CANDIDATE" ]]; then
             if [[ ! "$CANDIDATE" =~ ^[1-9][0-9]*$ ]]; then
