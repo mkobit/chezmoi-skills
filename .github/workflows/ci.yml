@@ -25,6 +25,9 @@ jobs:
 
       - uses: $/.github/actions/setup-bun
 
+      - name: Lint GitHub Actions workflows
+        run: mise run lint:workflows
+
       - name: Lint markdown
         run: bun run lint:md
 
@@ -68,9 +71,7 @@ jobs:
           claude_version="$(npm view @anthropic-ai/claude-code version)"
           codex_version="$(npm view @openai/codex version)"
           agy_version="$(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json | bun -e 'const data = JSON.parse(await Bun.stdin.text()); console.log(data.version ?? "");' || true)"
-          echo "claude=${claude_version}" >> "$GITHUB_OUTPUT"
-          echo "codex=${codex_version}" >> "$GITHUB_OUTPUT"
-          echo "agy=${agy_version}" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "claude=${claude_version}" "codex=${codex_version}" "agy=${agy_version}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Claude Code CLI
         id: cache-claude
@@ -111,9 +112,10 @@ jobs:
 
       - name: Add cached CLIs to PATH
         run: |
-          echo "$HOME/.local/cli-cache/claude/node_modules/.bin" >> "$GITHUB_PATH"
-          echo "$HOME/.local/cli-cache/codex/node_modules/.bin" >> "$GITHUB_PATH"
-          echo "$HOME/.local/cli-cache/agy" >> "$GITHUB_PATH"
+          printf '%s\n' \
+            "$HOME/.local/cli-cache/claude/node_modules/.bin" \
+            "$HOME/.local/cli-cache/codex/node_modules/.bin" \
+            "$HOME/.local/cli-cache/agy" >> "$GITHUB_PATH"
 
       - name: Verify plugin installation and skill discovery
         run: bun run scripts/ci/verify-plugin-install.ts --allow-missing agy
