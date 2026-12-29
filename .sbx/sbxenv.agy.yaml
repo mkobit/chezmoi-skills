@@ -1,9 +1,15 @@
 schemaVersion: "1"
-name: "chezmoi-skills-agy"
-agent: antigravity
+name: chezmoi-skills-agy
+args:
+  kitsDir:
+    required: true
+    description: Absolute path to the shared SBX kits
+# The published v3 workload replaces the v2 Git kit.
+agent: docker.io/sbx/antigravity@sha256:0d432f08075f1dfc9c77849234077c7935f921ca4f37fb11011b1e701dfd8d28
 workspace:
+  # Start from a fresh clone. The guest can read every file in this directory.
   path: ..
   clone: false
 kits:
-  - "git+https://github.com/docker/sbx-kits-contrib.git#ref=21e1928b5fe0036163307ea8047e48390f2d6fec&dir=antigravity"
+  - ${{ env.args.kitsDir }}/personal-base
   - ./kit

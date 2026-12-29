@@ -1,3 +1,3 @@
 [tasks."sbx:validate"]
-description = "Validate sbx kit"
-run = "sbx kit validate .sbx/kit --offline"
+description = "Build and validate the SBX kit"
+run = "sbx kit validate ./.sbx/kit"

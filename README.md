@@ -80,6 +80,8 @@ Do not treat the table as a support guarantee.
 
 ## Local development
 
+To work in a Docker sandbox, follow the [fresh-clone setup](.sbx/README.md).
+
 Install the pinned Bun version and project tools with `mise install`.
 
 Install locked dependencies with `bun install --frozen-lockfile`.
