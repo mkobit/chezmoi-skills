@@ -102,13 +102,13 @@ See the [evaluation strategy and local harness runner](docs/live-benchmark.md) f
 
 ## Contributing and releases
 
-Keep skill entry points concise and move detailed material into linked `references/` files.
+Keep skill entry points concise and move detailed material into linked `references/` files. Follow the [progressive disclosure pattern](https://developers.googleblog.com/developers-guide-to-building-adk-agents-with-skills/).
 
 Use conventional commits and semantic pull-request titles.
 
 Use `feat` or `fix` for skill-content changes that should produce a release, and use `docs` only for repository documentation.
 
-Open a pull request against `main`, wait for required checks, and merge through the pull-request workflow.
+Open a pull request against `main` and wait for the required checks. When you squash merge, use the pull request title as the commit title so Release Please receives the intended commit type.
 
 A push to `main` runs **Release Please** to open or update the rolling release pull request for the UTC date; manifest-changing pushes publish the merged release. Release Please decides whether commits qualify for a candidate.
 Stable tags use `YYYY.MMDD.N`, with a month/day concatenation that has no leading zero before the month and a sequence starting at `1` (for example, `2026.1211.1` or `2026.105.1`). The sequence increments after each stable tag on the same UTC date, and an open rolling release pull request keeps its sequence.
