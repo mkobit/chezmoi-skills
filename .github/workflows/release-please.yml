@@ -42,6 +42,16 @@ jobs:
     outputs:
       release-pr-sha: ${{ steps.open-release-pr.outputs.sha }}
     steps:
+      # With GITHUB_TOKEN, CI does not start normally on the release PR, so fail here instead.
+      - name: Check that the release token is set
+        env:
+          RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [[ -z "$RELEASE_PLEASE_TOKEN" ]]; then
+            printf '::error::Add RELEASE_PLEASE_TOKEN to the release-please environment.\n'
+            exit 1
+          fi
+
       - name: Publish a main SHA prerelease
         if: github.event_name == 'workflow_dispatch' && inputs.release-mode == 'dev'
         env:
@@ -101,7 +111,7 @@ jobs:
       - name: Open a CalVer release PR
         if: (github.event_name == 'workflow_dispatch' && inputs.release-mode != 'dev') || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           CANDIDATE: ${{ inputs.release-candidate }}
           # Do not let dependency install scripts run near the token.
           npm_config_ignore_scripts: "true"
@@ -147,7 +157,7 @@ jobs:
         with:
           # PAT so CI and PR-title checks run on the release PR
           # (workflows are not triggered by the default GITHUB_TOKEN).
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           skip-github-pull-request: true
@@ -156,7 +166,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.release-mode != 'dev') || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
         name: Check for open release PR
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
           set -euo pipefail
           sha=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head release-please--branches--main --json headRefOid --jq '.[0].headRefOid // empty')
@@ -232,5 +242,5 @@ jobs:
       # PAT so CI and PR-title checks run on the pushed commit.
       - name: Push the formatting commit
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/release-please--branches--main
