@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/mkobit/chezmoi-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/mkobit/chezmoi-skills/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mkobit/chezmoi-skills)](https://github.com/mkobit/chezmoi-skills/releases)
+[![CalVer](https://img.shields.io/badge/CalVer-YYYY.MMDD.N-blue)](#release-versions)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-blue)](https://agentskills.io/)
 [![Plugin manifest](https://img.shields.io/badge/plugin%20manifest-Claude-blue)](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview)
 [![chezmoi](https://img.shields.io/badge/chezmoi-tools-blue)](https://github.com/twpayne/chezmoi)
@@ -113,7 +114,16 @@ Use `feat` or `fix` for skill-content changes that should produce a release, and
 Open a pull request against `main` and wait for the required checks. When you squash merge, use the pull request title as the commit title so Release Please receives the intended commit type.
 
 A push to `main` runs **Release Please** to open or update the rolling release pull request for the UTC date; manifest-changing pushes publish the merged release. Release Please decides whether commits qualify for a candidate.
-Stable tags use `YYYY.MMDD.N`, with a month/day concatenation that has no leading zero before the month and a sequence starting at `1` (for example, `2026.1211.1` or `2026.105.1`). The sequence increments after each stable tag on the same UTC date. A retry uses the open stable release pull request's untagged version, even after UTC midnight.
+
+### Release versions
+
+Stable tags use [CalVer](https://calver.org/) in the form `YYYY.MMDD.N`:
+
+- `YYYY` is the UTC year.
+- `MMDD` is the UTC month and day, with no leading zero before the month.
+- `N` is the release number for that UTC date. It starts at `1` and increments after each stable tag.
+
+For example, `2027.105.2` is the second release on January 5, 2027. A retry uses the open stable release pull request's untagged version, even after UTC midnight.
 Run the workflow manually with a release-candidate number to create `-rc.N`, or choose `dev` to publish a GitHub prerelease from the dispatched main commit as `YYYY.MMDD.N-dev.g<full-sha>`. Repeating the dev dispatch for the same commit reuses its tag.
 
 The tag has no `v` prefix. Release Please updates the manifests and creates a GitHub release when the release pull request merges. Legacy manifest-changing pushes can still publish the version recorded in `.release-please-manifest.json`.
