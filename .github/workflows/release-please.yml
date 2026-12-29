@@ -33,10 +33,14 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Holds RELEASE_PLEASE_TOKEN for main only. Do not run repository code in this job.
+    environment: release-please
     permissions:
       contents: write
       issues: write
       pull-requests: write
+    outputs:
+      release-pr-sha: ${{ steps.open-release-pr.outputs.sha }}
     steps:
       - name: Publish a main SHA prerelease
         if: github.event_name == 'workflow_dispatch' && inputs.release-mode == 'dev'
@@ -99,6 +103,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           CANDIDATE: ${{ inputs.release-candidate }}
+          # Do not let dependency install scripts run near the token.
+          npm_config_ignore_scripts: "true"
         run: |
           set -euo pipefail
           date_key=$(date -u +'%Y.%-m%d')
@@ -148,27 +154,79 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          has_pr=$(gh pr list --repo "${{ github.repository }}" --state open --head "release-please--branches--main" --json number --jq 'length > 0')
-          echo "exists=${has_pr}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          sha=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head release-please--branches--main --json headRefOid --jq '.[0].headRefOid // empty')
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
 
+  # Runs repository code. This job must not get RELEASE_PLEASE_TOKEN or a write token.
+  format:
+    name: Format release PR files
+    needs: release-please
+    if: needs.release-please.outputs.release-pr-sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      patch: ${{ steps.format.outputs.patch }}
+    steps:
       - name: Checkout release PR branch
-        if: ${{ steps.open-release-pr.outputs.exists == 'true' }}
         uses: actions/checkout@v7.0.1
         with:
-          ref: release-please--branches--main
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          ref: ${{ needs.release-please.outputs.release-pr-sha }}
+          persist-credentials: false
 
       - name: Setup Bun
-        if: ${{ steps.open-release-pr.outputs.exists == 'true' }}
         uses: $/.github/actions/setup-bun
 
       - name: Format release PR files
-        if: ${{ steps.open-release-pr.outputs.exists == 'true' }}
+        id: format
         run: |
+          set -euo pipefail
           bun run fmt
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -am "chore: format release PR files"
-            git push
-          fi
+          printf 'patch=%s\n' "$(git diff --binary | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+  push-format:
+    name: Push release PR formatting
+    needs: [release-please, format]
+    if: needs.format.outputs.patch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release-please
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout release PR branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.release-pr-sha }}
+          persist-credentials: false
+
+      # The patch comes from a job that ran repository code. Accept release files only.
+      - name: Commit the formatting patch
+        env:
+          PATCH: ${{ needs.format.outputs.patch }}
+        run: |
+          set -euo pipefail
+          patch_file="$RUNNER_TEMP/format.patch"
+          base64 -d <<<"$PATCH" > "$patch_file"
+          paths=$(git apply --numstat "$patch_file" | cut -f3-)
+          while IFS= read -r path; do
+            case "$path" in
+              .release-please-manifest.json | package.json | plugin.json | .codex-plugin/plugin.json | .claude-plugin/plugin.json | .claude-plugin/marketplace.json) ;;
+              *)
+                printf 'The formatter changed an unexpected file: %s\n' "$path" >&2
+                exit 1
+                ;;
+            esac
+          done <<<"$paths"
+          git apply --index "$patch_file"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: format release PR files"
+
+      # PAT so CI and PR-title checks run on the pushed commit.
+      - name: Push the formatting commit
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/release-please--branches--main
