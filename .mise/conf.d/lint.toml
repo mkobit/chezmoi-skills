@@ -8,4 +8,10 @@ run = "bun run lint:spelling"
 
 [tasks.lint]
 description = "Run all linters, formatting checks, and typecheck"
-depends = ["lint:md", "lint:spelling", "fmt:check", "typecheck"]
+depends = [
+  "lint:md",
+  "lint:spelling",
+  "lint:workflows",
+  "fmt:check",
+  "typecheck",
+]

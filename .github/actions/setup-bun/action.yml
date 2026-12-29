@@ -1,3 +1,4 @@
+name: Setup Bun
 description: "Sets up Bun environment from .mise/config.toml and .mise/conf.d and installs dependencies"
 runs:
   using: "composite"
