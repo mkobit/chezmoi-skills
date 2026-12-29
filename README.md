@@ -102,7 +102,7 @@ See the [evaluation strategy and local harness runner](docs/live-benchmark.md) f
 
 ## Contributing and releases
 
-Keep skill entry points concise and move detailed material into linked `references/` files.
+Keep skill entry points concise and move detailed material into linked `references/` files. Follow the [progressive disclosure pattern](https://developers.googleblog.com/developers-guide-to-building-adk-agents-with-skills/).
 
 Use conventional commits and semantic pull-request titles.
 
