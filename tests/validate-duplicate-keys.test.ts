@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import {
@@ -167,6 +173,22 @@ describe("validateDuplicateKeys", () => {
     expect(files).toContain(".sbx/sbxenv.yaml");
     expect(files).toContain("tsconfig.json");
     expect(files).toContain("package.json");
+  });
+
+  it("includes the plugin manifests that the formatter ignores", async () => {
+    expect(listConfigFiles(".")).toEqual(
+      expect.arrayContaining([
+        "plugin.json",
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+      ]),
+    );
+
+    const root = createTempRoot();
+    writeFileSync(join(root, "bunfig.toml"), readFileSync("bunfig.toml"));
+    writeFileSync(join(root, "plugin.json"), '{"k": 1, "k": 2}\n');
+    const results = await validateDuplicateKeys(root);
+    expect(results[0]?.valid).toBe(false);
   });
 
   it("reports duplicate keys across JSON, JSONC, and YAML files", async () => {

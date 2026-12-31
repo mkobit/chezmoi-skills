@@ -1,3 +1,4 @@
+import { existsSync } from "fs";
 import { readFile } from "fs/promises";
 import { join } from "path";
 import type { ValidationResult } from "./types";
@@ -522,6 +523,13 @@ export const findYamlDuplicateKeys = (content: string): string[] => {
   return errors;
 };
 
+// The formatter ignores these files because Release Please writes them.
+const PLUGIN_MANIFESTS = [
+  "plugin.json",
+  ".claude-plugin/plugin.json",
+  ".codex-plugin/plugin.json",
+];
+
 export const listConfigFiles = (rootDir: string = "."): string[] => {
   const result = Bun.spawnSync(["bun", "fmt", "--no-script", "--list-files"], {
     cwd: rootDir,
@@ -534,11 +542,16 @@ export const listConfigFiles = (rootDir: string = "."): string[] => {
     throw new Error(`bun fmt --list-files failed: ${stderr}`);
   }
 
-  return result.stdout
+  const formatted = result.stdout
     .toString()
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && CONFIG_FILE_PATTERN.test(line));
+  const manifests = PLUGIN_MANIFESTS.filter((file) =>
+    existsSync(join(rootDir, file)),
+  );
+
+  return [...formatted, ...manifests];
 };
 
 export const validateDuplicateKeys = async (

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Lint GitHub Actions workflows"
+
+exec arbitre --profile correctness --no-online

@@ -1,8 +1,14 @@
 schemaVersion: "1"
-name: "chezmoi-skills-claude"
+name: chezmoi-skills-claude
+args:
+  kitsDir:
+    required: true
+    description: Absolute path to the shared SBX kits
 agent: claude
 workspace:
+  # Start from a fresh clone. The guest can read every file in this directory.
   path: ..
   clone: false
 kits:
+  - ${{ env.args.kitsDir }}/personal-base
   - ./kit

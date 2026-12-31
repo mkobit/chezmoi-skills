@@ -5,6 +5,8 @@ ignorePatterns = [
   "**/*.mdx",
   "**/bun.lock",
   "**/mise.lock",
+  # Release Please writes these files and expands their arrays.
+  "**/plugin.json",
   "**/eval_results/**",
   "**/.worktrees/**",
 ]

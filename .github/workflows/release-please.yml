@@ -33,11 +33,23 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Holds RELEASE_PLEASE_TOKEN for main only. Do not run repository code in this job.
+    environment: release-please
     permissions:
       contents: write
       issues: write
       pull-requests: write
     steps:
+      # With GITHUB_TOKEN, CI does not start normally on the release PR, so fail here instead.
+      - name: Check that the release token is set
+        env:
+          RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [[ -z "$RELEASE_PLEASE_TOKEN" ]]; then
+            printf '::error::Add RELEASE_PLEASE_TOKEN to the release-please environment.\n'
+            exit 1
+          fi
+
       - name: Publish a main SHA prerelease
         if: github.event_name == 'workflow_dispatch' && inputs.release-mode == 'dev'
         env:
@@ -60,7 +72,7 @@ jobs:
             fi
             gh release view "$tag" >/dev/null
             exit 0
-          elif ! grep -Eq 'HTTP 404(:|$)' "$api_error"; then
+          elif ! grep -Eq 'HTTP 404([:)]|$)' "$api_error"; then
             cat "$api_error" >&2
             exit 1
           fi
@@ -86,7 +98,7 @@ jobs:
             trap 'rm -f "$api_error"' EXIT
             if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>"$api_error"; then
               exit 0
-            elif grep -Eq 'HTTP 404(:|$)' "$api_error"; then
+            elif grep -Eq 'HTTP 404([:)]|$)' "$api_error"; then
               printf 'publish=true\n' >> "$GITHUB_OUTPUT"
             else
               cat "$api_error" >&2
@@ -97,8 +109,10 @@ jobs:
       - name: Open a CalVer release PR
         if: (github.event_name == 'workflow_dispatch' && inputs.release-mode != 'dev') || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           CANDIDATE: ${{ inputs.release-candidate }}
+          # Do not let dependency install scripts run near the token.
+          npm_config_ignore_scripts: "true"
         run: |
           set -euo pipefail
           date_key=$(date -u +'%Y.%-m%d')
@@ -107,13 +121,17 @@ jobs:
             [ .[]?.ref | select(startswith($prefix)) | ltrimstr($prefix)
               | select(test("^[1-9][0-9]*$")) | tonumber ] | max // 0' <<<"$refs")
           open_pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head release-please--branches--main --json number,title --jq '.[0] // empty')
-          stable_tag=$(jq -r --arg prefix "chore: release $date_key." '
-            select(.title | startswith($prefix)) | .title | ltrimstr($prefix)
-            | select(test("^[1-9][0-9]*$"))' <<<"$open_pr")
-          if [[ -n "$stable_tag" ]] && ! jq -e --arg ref "refs/tags/$date_key.$stable_tag" '[.[]?.ref] | index($ref) != null' <<<"$refs" >/dev/null; then
-            version="$date_key.$stable_tag"
-          else
-            version="$date_key.$((max_seq + 1))"
+          open_version=$(jq -r '.title | capture("^chore: release (?<version>[1-9][0-9]{3}\\.[1-9][0-9]{0,3}\\.[1-9][0-9]*)$").version' <<<"$open_pr")
+          version="$date_key.$((max_seq + 1))"
+          if [[ -n "$open_version" && ( "$open_version" == "$date_key."* || -z "$CANDIDATE" ) ]]; then
+            # Stable retries keep the open PR version even after UTC midnight.
+            open_refs=$refs
+            if [[ "$open_version" != "$date_key."* ]]; then
+              open_refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$open_version")
+            fi
+            if jq -e --arg ref "refs/tags/$open_version" 'all(.[]?; .ref != $ref)' <<<"$open_refs" >/dev/null; then
+              version="$open_version"
+            fi
           fi
           if [[ -n "$CANDIDATE" ]]; then
             if [[ ! "$CANDIDATE" =~ ^[1-9][0-9]*$ ]]; then
@@ -137,38 +155,7 @@ jobs:
         with:
           # PAT so CI and PR-title checks run on the release PR
           # (workflows are not triggered by the default GITHUB_TOKEN).
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           skip-github-pull-request: true
-
-      - id: open-release-pr
-        if: (github.event_name == 'workflow_dispatch' && inputs.release-mode != 'dev') || github.event_name == 'schedule' || (github.event_name == 'push' && steps.release-version.outputs.manifest_changed != 'true')
-        name: Check for open release PR
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          has_pr=$(gh pr list --repo "${{ github.repository }}" --state open --head "release-please--branches--main" --json number --jq 'length > 0')
-          echo "exists=${has_pr}" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout release PR branch
-        if: ${{ steps.open-release-pr.outputs.exists == 'true' }}
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: release-please--branches--main
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-
-      - name: Setup Bun
-        if: ${{ steps.open-release-pr.outputs.exists == 'true' }}
-        uses: $/.github/actions/setup-bun
-
-      - name: Format release PR files
-        if: ${{ steps.open-release-pr.outputs.exists == 'true' }}
-        run: |
-          bun run fmt
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -am "chore: format release PR files"
-            git push
-          fi
