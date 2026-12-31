@@ -1,0 +1,21 @@
+{
+  "platform": "github",
+  "repositories": ["mkobit/chezmoi-skills"],
+  "onboarding": false,
+  "requireConfig": "required",
+  "binarySource": "global",
+  "allowShellExecutorForPostUpgradeCommands": false,
+  "allowPlugins": false,
+  "allowScripts": false,
+  "allowedUnsafeExecutions": [],
+  "allowedCommands": [],
+  "schedule": ["* * * * 1"],
+  "force": {
+    "statusCheckWhen": {
+      "artifactError": "never",
+      "configValidation": "never",
+      "mergeConfidence": "never",
+      "minimumReleaseAge": "never"
+    }
+  }
+}

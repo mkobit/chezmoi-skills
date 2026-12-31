@@ -1,0 +1,104 @@
+name: Renovate
+
+on:
+  pull_request:
+    paths:
+      - .github/renovate.json
+      - .github/renovate-global.json
+      - .github/workflows/renovate.yml
+      - .github/renovate.Dockerfile
+  schedule:
+    - cron: "17 9 * * *" # Daily for SBX and rebases; other updates open on Mondays (renovate-global.json).
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: Validate Renovate configuration
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Check out the configuration.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the pinned Renovate image
+        run: echo "RENOVATE_IMAGE=$(awk '$1 == "FROM" { print $2 }' .github/renovate.Dockerfile)" >> "$GITHUB_ENV"
+
+      - name: Validate repository and global configuration
+        run: |
+          set -euo pipefail
+          run_validator() {
+            docker container run --rm --init \
+              --cap-drop=ALL --security-opt=no-new-privileges \
+              --mount "type=bind,source=$GITHUB_WORKSPACE,target=/repo,readonly" \
+              --workdir /repo \
+              "$RENOVATE_IMAGE" renovate-config-validator --strict "$@"
+          }
+          run_validator --no-global .github/renovate.json
+          run_validator .github/renovate-global.json
+
+  renovate:
+    name: Run Renovate
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.repository == 'mkobit/chezmoi-skills' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: renovate # Restrict this environment to main; it holds the App key.
+    permissions:
+      contents: read # Check out the global configuration and read the main ref.
+    steps:
+      - name: Check out trusted main
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Read the pinned Renovate image
+        run: echo "RENOVATE_IMAGE=$(awk '$1 == "FROM" { print $2 }' .github/renovate.Dockerfile)" >> "$GITHUB_ENV"
+
+      - name: Pull the pinned Renovate image
+        run: docker pull "$RENOVATE_IMAGE"
+
+      - name: Check that the run still targets current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUSTED_MAIN: ${{ github.sha }}
+        run: test "$(gh api repos/mkobit/chezmoi-skills/git/ref/heads/main --jq .object.sha)" = "$TRUSTED_MAIN"
+
+      - name: Create the Renovate installation token
+        id: app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          owner: mkobit
+          repositories: chezmoi-skills
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-statuses: read
+
+      - name: Run Renovate
+        env:
+          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
+          # A command-line schedule replaces the global one, so a manual run includes the weekly updates.
+          SCHEDULE: ${{ github.event_name == 'workflow_dispatch' && 'at any time' || '' }}
+        run: >-
+          docker container run --rm --init --pull=never
+          --cap-drop=ALL --security-opt=no-new-privileges
+          --mount "type=bind,source=$GITHUB_WORKSPACE/.github/renovate-global.json,target=/opt/renovate-config.json,readonly"
+          --env RENOVATE_TOKEN
+          --env RENOVATE_CONFIG_FILE=/opt/renovate-config.json
+          "$RENOVATE_IMAGE" ${SCHEDULE:+"--schedule=$SCHEDULE"}
