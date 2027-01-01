@@ -151,7 +151,7 @@ jobs:
 
       - name: Publish the merged release
         if: steps.release-version.outputs.publish == 'true'
-        uses: googleapis/release-please-action@v5.0.0
+        uses: googleapis/release-please-action@v5.0.2
         with:
           # PAT so CI and PR-title checks run on the release PR
           # (workflows are not triggered by the default GITHUB_TOKEN).
