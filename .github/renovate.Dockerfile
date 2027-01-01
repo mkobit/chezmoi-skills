@@ -1,2 +1,2 @@
 # Renovate runner image. renovate.yml reads this pin.
-FROM ghcr.io/renovatebot/renovate:45.60.6-full@sha256:3147ad86ef3c78b9896ac53d654aaeb0f473f2cb0b4f6f7e6333894e7193bdfa
+FROM ghcr.io/renovatebot/renovate:45.61.0-full@sha256:e4ceb9e69ff0967a5a5243350206e8ba758612c7a1e68081dde69a1903f76cfd
