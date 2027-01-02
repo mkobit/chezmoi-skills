@@ -13,9 +13,6 @@ workflows:
     '.github/workflows/renovate.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
-    '.github/workflows/sbx-validation.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.6.0'
     '.github/workflows/semantic-pr.yml':
         - 'amannn/action-semantic-pull-request@v6.1.4'
 dependencies:

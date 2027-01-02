@@ -167,10 +167,10 @@ describe("findYamlDuplicateKeys", () => {
 });
 
 describe("validateDuplicateKeys", () => {
-  it("discovers .github/workflows/*.yml and .sbx/*.yaml via bun fmt", () => {
+  it("discovers .github/workflows/*.yml and sbxenv.yaml via bun fmt", () => {
     const files = listConfigFiles(".");
     expect(files).toContain(".github/workflows/ci.yml");
-    expect(files).toContain(".sbx/sbxenv.yaml");
+    expect(files).toContain("sbxenv.yaml");
     expect(files).toContain("tsconfig.json");
     expect(files).toContain("package.json");
   });
@@ -194,14 +194,13 @@ describe("validateDuplicateKeys", () => {
   it("reports duplicate keys across JSON, JSONC, and YAML files", async () => {
     const root = createTempRoot();
     mkdirSync(join(root, ".github", "workflows"), { recursive: true });
-    mkdirSync(join(root, ".sbx"), { recursive: true });
 
     writeFileSync(join(root, "config.jsonc"), '{\n  "k": 1,\n  "k": 2,\n}\n');
     writeFileSync(
       join(root, ".github", "workflows", "ci.yml"),
       "name: CI\nname: Duplicate\n",
     );
-    writeFileSync(join(root, ".sbx", "sbxenv.yaml"), "name: ok\n");
+    writeFileSync(join(root, "sbxenv.yaml"), "name: ok\n");
 
     const results = await validateDuplicateKeys(root);
     expect(results).toHaveLength(1);
