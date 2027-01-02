@@ -1,10 +1,8 @@
 import markdown from "@eslint/markdown";
-import json from "@eslint/json";
 
 export default [
   {
     ignores: [
-      "**/CHANGELOG.md",
       "**/.scratch/**",
       "**/.worktrees/**",
       "**/eval_results/**",
@@ -38,17 +36,5 @@ export default [
       "markdown/require-alt-text": "error",
       "markdown/table-column-count": "error",
     },
-  },
-  {
-    files: ["**/*.json"],
-    plugins: { json },
-    language: "json/json",
-    rules: { "json/no-duplicate-keys": "error" },
-  },
-  {
-    files: ["**/*.jsonc"],
-    plugins: { json },
-    language: "json/jsonc",
-    rules: { "json/no-duplicate-keys": "error" },
   },
 ];

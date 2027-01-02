@@ -50,14 +50,6 @@
       "automerge": true
     },
     {
-      "description": "SBX releases change fast and it is the sandbox boundary: short cooldown, manual merge.",
-      "matchManagers": ["mise"],
-      "matchDepNames": ["github:docker/sbx-releases"],
-      "extractVersion": "^v(?<version>.+)$",
-      "minimumReleaseAge": "2 days",
-      "schedule": ["at any time"]
-    },
-    {
       "description": "This image gets the App token, so a person merges it. ghcr.io gives no release timestamps, so the cooldown cannot apply.",
       "matchManagers": ["dockerfile"],
       "groupName": "renovate runner",

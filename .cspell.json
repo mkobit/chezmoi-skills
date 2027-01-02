@@ -27,7 +27,6 @@
     "codeberg",
     "darkrishabh",
     "dashlane",
-    "Dashlane",
     "dconf",
     "debugf",
     "doublestar",
@@ -44,7 +43,6 @@
     "hardlink",
     "ioreg",
     "keepassxc",
-    "keypair",
     "keyrings",
     "kdbx",
     "Kobit",
@@ -62,9 +60,7 @@
     "osrelease",
     "passhole",
     "pinentry",
-    "Pinentry",
     "plutil",
-    "Promptfoo",
     "promptfoo",
     "promptfooconfig",
     "protonpass",
@@ -81,7 +77,6 @@
     "usersimulator",
     "vimdiff",
     "warnf",
-    "worktrees",
     "zstd"
   ],
   "ignorePaths": [

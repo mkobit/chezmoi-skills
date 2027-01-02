@@ -1,7 +1,7 @@
 # Selective version bumping for skills and plugin manifests
 
 - **Author**: Mike Kobit
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-24
 - **Bead**: `cz-skl-ja8`
 
@@ -16,8 +16,8 @@ Do not adopt `release-please` multi-package splitting (Option B) or a custom pat
 
 The repository publishes all nine skills under `skills/` as one plugin named `"chezmoi"` across three client ecosystems:
 
-- **Single `release-please` package**: `release-please-config.json` defines one package at `"."` (`"release-type": "simple"`, `"bump-minor-pre-major": true`, `"skip-changelog": true`).
-  `.release-please-manifest.json` tracks `"."` at `"0.0.1"`.
+- **Single `release-please` package**: `release-please-config.json` defines one package at `"."` (`"release-type": "simple"`, `"skip-changelog": true`).
+  `.release-please-manifest.json` tracks `"."` at `"2026.1226.1"`.
 - **Synchronized `extra-files`**: Every release updates five JSON version fields in lockstep:
   - `plugin.json` (`$.version`)
   - `.codex-plugin/plugin.json` (`$.version`)

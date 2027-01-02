@@ -15,7 +15,7 @@ Sampling only sessions with a known problem leaves out ordinary outcomes and mak
 5. The review skill uses the fork's conversation history to draft one redacted eval case. It stages the candidate under the ignored `eval_results/` directory. The maintainer can promote it after review and run the existing eval checks.
 
 The dotfiles repo owns selection and the review command.
-This repo owns the [review skill](../../.agents/skills/session-eval-review/SKILL.md), the [corpus contract](../eval-corpus.md), and the live eval runner.
+This repo owns the [review skill](../../.agents/skills/session-eval-review/SKILL.md) and the [corpus contract](../eval-corpus.md).
 The repos pass a session ID to Codex. No tool copies or parses the transcript.
 
 ## Measure the trial
@@ -23,7 +23,7 @@ The repos pass a session ID to Codex. No tool copies or parses the transcript.
 Check that selected sessions include ordinary work and that a reviewer can produce a repeatable case from an accepted session.
 Record observed success, intervention, or an unknown outcome when reviewing the sample.
 Report how many selected sessions were reviewed when comparing outcomes. The choice to accept a sample can bias the result.
-Use the same harness, model, and corpus to compare skill revisions with a live baseline. [Live benchmark guide](../live-benchmark.md)
+Use the same harness, model, and corpus when comparing skill revisions against a baseline.
 
 ## Alternatives
 

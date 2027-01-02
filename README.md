@@ -81,7 +81,7 @@ Do not treat the table as a support guarantee.
 
 ## Local development
 
-To work in a Docker sandbox, follow the [fresh-clone setup](.sbx/README.md).
+To work in an SBX sandbox, run `sbx env run` from the repository root (see [`sbxenv.yaml`](sbxenv.yaml)).
 
 Install the pinned Bun version and project tools with `mise install`.
 
@@ -96,12 +96,6 @@ Run unit tests with `mise run test`.
 Run markdown, spelling, and formatting checks with `mise run lint`, and run TypeScript type checking with `mise run typecheck`.
 
 Validate the eval corpus schema offline with `mise run validate:evals`; this path does not call models.
-
-Run live model-calling evaluations against `codex` or `agy` with `mise run eval:live` (or `bun run eval:live`).
-
-Credentialed evaluations are sparse, manual, and reviewed, and they are not routine continuous-integration or release checks.
-
-See the [evaluation strategy and local harness runner](docs/live-benchmark.md) for running local `codex` or `agy` evaluations, tracking longitudinal history, and comparing against baseline summaries.
 
 ## Contributing and releases
 
